@@ -54,6 +54,11 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 .perche p{margin:0;padding:0 12px 8px}.perche ul{list-style:none;margin:0;padding:0 12px 8px}.perche li{padding:2px 0 2px 20px;position:relative}
 .perche li::before{content:"✓";position:absolute;left:0;color:var(--bene);font-weight:600}.perche .campo{color:var(--secondo)}
 .riquadro{padding:10px 8px 4px}
+.elenco{padding:0}.voce{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:9px 12px;border-top:1px solid var(--riga);font-size:13px}
+.voce:first-child{border-top:0}.voce b{font-weight:600}.voce small{display:block;color:var(--secondo);font-size:12px}.voce .n{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.voce .n small{font-weight:400}.voce .era{color:var(--tenue);text-decoration:line-through}
+.segnale{border-top:1px solid var(--riga);padding:8px 12px;font-size:12.5px;color:var(--secondo)}.segnale b{color:var(--testo);font-weight:600}
+.tre-casse{grid-column:1/-1}
 .legenda{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--secondo);margin-bottom:6px}.legenda span{display:flex;align-items:center;gap:5px}
 .quadrato{width:10px;height:10px;border-radius:2px;display:inline-block}
 svg text{font-size:11px;fill:var(--secondo);font-family:inherit}
@@ -97,10 +102,14 @@ form .avviso-accesso{min-height:20px;margin-top:10px;font-size:13px;color:var(--
     <div id="errore" class="errore" hidden aria-live="polite"></div>
     <div class="periodi" id="periodi"></div>
     <div class="numeri" id="numeri"></div>
-    <p class="nota" style="margin-top:8px">Quota media: quella d'ingresso. Tempo a mercato: minuti di gioco in media, senza intervallo. Capitale insieme: il massimo impegnato nello stesso momento.</p>
+    <p class="nota" style="margin-top:8px">Quota media: quella d'ingresso. Tempo a mercato: minuti di gioco in media, senza intervallo. Capitale insieme: il massimo impegnato nello stesso momento. Gli errori tolti non contano.</p>
     <h2>Operazione per operazione</h2>
     <p class="nota">A sinistra la simulazione, a destra quello che hai fatto tu. Tutte e due in leva, partendo da <span id="partenza"></span>.</p>
     <div id="schede"></div>
+    <div id="errori"></div>
+    <h2>Storico con tutte le regole</h2>
+    <p class="nota">Tutte le giornate rifatte con le regole in vigore oggi. Si rifà a ogni cambio di regola e non sostituisce la simulazione qui sopra.</p>
+    <div class="riquadro elenco" id="regole"></div>
     <h2>Andamento</h2>
     <div class="legenda" id="legenda"></div>
     <div class="riquadro" id="andamento"></div>
@@ -177,7 +186,20 @@ function modello(dati, periodo, adesso) {
   const partite = new Map(dati.partite.map(p => [p.id, p]));
   const risultati = new Map(dati.risultati.map(r => [r.partita_id, r]));
   // la variante «con il campo» (29/12/2026) è un confronto a parte: per ora la pagina non la mostra
-  const simulate = dati.operazioni.filter(o => o.tipo === "simulata" && o.operazione !== "vantaggio_sfavorita_campo");
+  const tutte = dati.operazioni.filter(o => o.tipo === "simulata" && o.operazione !== "vantaggio_sfavorita_campo");
+  // gli errori grossi (Maurizio, 30/12/2026) escono dallo storico della simulazione e restano in un elenco a parte
+  const simulate = tutte.filter(o => !o.tolta);
+  const levaPrima = inLeva(tutte);
+  const inOrdine = (a, b) => Date.parse(a.created_at) - Date.parse(b.created_at);
+  const errori = tutte.filter(o => o.tolta && nelPeriodo(o.created_at, periodo, adesso)).sort(inOrdine)
+    .map(o => ({o, partita: partite.get(o.partita_id), era: levaPrima.get(o.id).profitto}));
+  const rifatte = dati.regole || [], levaRegole = inLeva(rifatte);
+  const righeRegole = rifatte.filter(o => nelPeriodo(o.created_at, periodo, adesso)).sort(inOrdine).map(o => {
+    const vivo = tutte.find(v => v.partita_id === o.partita_id && v.operazione === o.operazione && v.bancato === o.bancato);
+    return {o, partita: partite.get(o.partita_id), profitto: levaRegole.get(o.id).profitto,
+            confronto: !vivo ? "dal vivo non c'era" : vivo.minuto_ingresso === o.minuto_ingresso ? "come dal vivo" : "dal vivo era al " + vivo.minuto_ingresso + "'" + (vivo.tolta ? ", tolta" : "")};
+  });
+  const chiuseRegole = rifatte.filter(o => levaRegole.get(o.id).profitto !== null);
   const leva = inLeva(simulate);
   const guardare = dati.avvisi.filter(a => a.tipo === "da_guardare");
   const usate = new Set();
@@ -232,7 +254,9 @@ function modello(dati, periodo, adesso) {
     tempo: media(vereOp.filter(v => c(v.minuti_gioco)).map(v => Number(v.minuti_gioco))),
     insieme: insieme(vereOp.map(v => [Date.parse(v.aperta_at || v.created_at), Date.parse(v.uscita_at || v.chiusa_at) || adesso, Number(v.responsabilita) || Number(v.cassa_prima) || 0]))};
   return {
-    schede, datiSim, datiVere,
+    schede, datiSim, datiVere, errori,
+    regole: {righe: righeRegole, cassa: due(CASSA_INIZIALE + chiuseRegole.reduce((t, o) => t + levaRegole.get(o.id).profitto, 0)),
+             guadagno: due(righeRegole.reduce((t, r) => t + (r.profitto || 0), 0)), vinte: righeRegole.filter(r => r.profitto > 0).length},
     cassaVera: ultima ? Number(ultima.cassa_dopo) : CASSA_INIZIALE, vereInTutto: dati.vere.length,
     cassaTeorica: due(CASSA_INIZIALE + somma(teoriche, o => leva.get(o.id).profitto)),
     teorico: somma(nel, o => leva.get(o.id).profitto), teoriche: nel.length, teoricheVinte: nel.filter(o => leva.get(o.id).profitto > 0).length,
@@ -315,7 +339,9 @@ async function caricaTutto(adesso) {
   const tabelle = {
     partite: ["trading_partite", "select=id,fixture_id,campionato,inizio,casa,ospite,quote_1x2,lato_favorita,favorita_al_limite&order=inizio.desc"],
     risultati: ["trading_risultati", "select=partita_id,stato,gol_casa,gol_ospite"],
-    operazioni: ["trading_operazioni", "select=id,partita_id,tipo,operazione,bancato,minuto_ingresso,quota_ingresso,responsabilita,minuto_uscita,quota_uscita,motivo_uscita,profitto,created_at,chiusa_at,ingresso,minuti_gioco&order=created_at.desc"],
+    operazioni: ["trading_operazioni", "select=id,partita_id,tipo,operazione,bancato,minuto_ingresso,quota_ingresso,responsabilita,minuto_uscita,quota_uscita,motivo_uscita,profitto,created_at,chiusa_at,ingresso,minuti_gioco,tolta,segnalazione&tipo=eq.simulata&order=created_at.desc"],
+    // lo storico rifatto con tutte le regole in vigore (30/12/2026): il PC lo rimanda intero a ogni cambio di regola
+    regole: ["trading_operazioni", "select=id,partita_id,tipo,operazione,bancato,minuto_ingresso,quota_ingresso,responsabilita,minuto_uscita,quota_uscita,motivo_uscita,profitto,created_at,chiusa_at,minuti_gioco&tipo=eq.regole&order=created_at.desc"],
     vere: ["trading_operazioni_vere", "select=*&order=created_at.desc"],
     avvisi: ["trading_avvisi", "select=id,partita_id,tipo,strategia,bancato,inviato_at,minuto,gol_casa,gol_ospite,risposta,codice:dati->>codice&tipo=eq.da_guardare&order=inviato_at.desc"],
   };
@@ -359,10 +385,13 @@ function disegnaNumeri(m) {
   const a = m.avvisi;
   $("numeri").replaceChildren(
     modo("sim", "Simulazione", "senza denaro vero", m.cassaTeorica, m.teorico,
-         m.teoriche ? m.teoricheVinte + " su " + m.teoriche + " vinte" : "nessuna chiusa", m.datiSim),
+         (m.teoriche ? m.teoricheVinte + " su " + m.teoriche + " vinte" : "nessuna chiusa")
+           + (m.errori.length ? " · " + m.errori.length + (m.errori.length === 1 ? " errore tolto" : " errori tolti") : ""), m.datiSim),
     modo("vera", "Operazioni vere", "registrate su Telegram", m.cassaVera, m.effettivo,
          m.effettive ? m.effettive + (m.effettive === 1 ? " operazione" : " operazioni")
          : m.vereInTutto ? "nessuna operazione" : "nessuna finora: la cassa si muove quando registri un risultato", m.datiVere),
+    crea("div", {class: "numero largo"}, crea("div", {class: "v"}, "Con tutte le regole di oggi: " + euro(m.regole.cassa)),
+         crea("div", {class: "s"}, euro(m.regole.guadagno, m.regole.guadagno !== 0) + " " + quando + " · " + m.regole.vinte + " su " + m.regole.righe.length + " vinte · storico rifatto, vedi sotto")),
     crea("div", {class: "numero largo"}, crea("div", {class: "v"}, a.tutti + (a.tutti === 1 ? " avviso" : " avvisi") + " «da seguire» " + quando),
          crea("div", {class: "s"}, "Entro " + a.entro + " · No " + a.no + " · Troppo tardi " + a.tardi + (a.senza ? " · senza risposta " + a.senza : ""))));
 }
@@ -400,8 +429,34 @@ function disegnaSchede(m) {
       crea("div", {class: "cosa"}, crea("span", {class: "chip " + s.strategia}, NOMI[s.strategia] || s.strategia),
            "banca " + bancato(s.bancato) + (s.variante ? " (" + s.variante + ")" : "")),
       crea("div", {class: "due"}, crea("div", {}, crea("div", {class: "k sim"}, crea("i", {class: "pallino"}), "Simulazione"), sinistra), crea("div", {}, crea("div", {class: "k vera"}, crea("i", {class: "pallino"}), "Operazione vera"), destra)),
+      t && t.operazione.segnalazione ? crea("div", {class: "segnale"}, crea("b", {}, "Segnalata. "), t.operazione.segnalazione) : null,
       t ? perche(t.operazione, p) : null);
   }));
+}
+
+const cosa = o => { const [strategia, variante] = STRATEGIE[o.operazione] || [o.operazione, ""];
+  return (NOMI[strategia] || strategia) + " · banca " + bancato(o.bancato) + (variante ? " (" + variante + ")" : ""); };
+const chi = (o, p) => data(o.created_at) + " · " + (p ? p.casa + " - " + p.ospite : "Partita");
+
+/** Gli errori grossi tolti dallo storico: restano qui, con il motivo e il risultato che avevano. */
+function disegnaErrori(m) {
+  if (!m.errori.length) return $("errori").replaceChildren();
+  $("errori").replaceChildren(crea("details", {class: "scheda altre"},
+    crea("summary", {}, m.errori.length + (m.errori.length === 1 ? " errore tolto" : " errori tolti") + " dallo storico"),
+    ...m.errori.map(e => crea("div", {class: "voce"},
+      crea("div", {}, crea("b", {}, chi(e.o, e.partita)), crea("small", {}, cosa(e.o) + " · entrata al " + e.o.minuto_ingresso + "' a " + numero(e.o.quota_ingresso)),
+           crea("small", {}, "Perché è un errore: " + e.o.tolta)),
+      crea("div", {class: "n"}, crea("span", {class: "era"}, e.era === null ? "aperta" : euro(e.era, true)), crea("small", {}, "non conta"))))));
+}
+
+/** Lo storico rifatto con tutte le regole in vigore: una riga per operazione, dalla prima all'ultima. */
+function disegnaRegole(m) {
+  const r = m.regole.righe;
+  if (!r.length) return $("regole").replaceChildren(crea("div", {class: "vuoto"}, "Con le regole di oggi, nessuna operazione in questo periodo."));
+  $("regole").replaceChildren(...r.map(x => crea("div", {class: "voce"},
+    crea("div", {}, crea("b", {}, chi(x.o, x.partita)), crea("small", {}, cosa(x.o) + " · entrata al " + x.o.minuto_ingresso + "' a " + numero(x.o.quota_ingresso)),
+         crea("small", {}, x.confronto)),
+    crea("div", {class: "n" + (x.profitto > 0 ? " bene" : x.profitto < 0 ? " male" : "")}, x.profitto === null ? "aperta" : euro(x.profitto, true)))));
 }
 
 function scala(minimo, massimo) {   // quattro tacche tonde che contengono i valori
@@ -544,7 +599,7 @@ function disegna() {
     return b;
   }));
   $("partenza").textContent = euro(CASSA_INIZIALE);
-  disegnaNumeri(m); disegnaSchede(m); disegnaAndamento(m); disegnaPartite(m);
+  disegnaNumeri(m); disegnaSchede(m); disegnaErrori(m); disegnaRegole(m); disegnaAndamento(m); disegnaPartite(m);
   $("piede").textContent = "Sola lettura: le operazioni si registrano su Telegram. Dati letti alle " + ora(letto) + "."
     + (m.troppeRighe.length ? " Attenzione: lo storico è più lungo di quanto la pagina legge in una volta (" + m.troppeRighe.join(", ") + ")." : "");
 }
