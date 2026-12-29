@@ -110,7 +110,7 @@ const CASSA_INIZIALE = 500;       // come la cassa vera
 const QUOTA_MASSIMA = 30;         // il limite degli avvisi, disegnato nel grafico della quota
 const RIGHE_MASSIME = 1000;       // quante righe restituisce il database in una lettura
 const MEMORIA = "trading-calcio-sessione";
-const PERIODI = [["oggi", "Oggi"], ["7", "7 giorni"], ["mese", "Mese"], ["tutto", "Tutto"]];
+const PERIODI = [["oggi", "Oggi"], ["ieri", "Ieri"], ["7", "7 giorni"], ["mese", "Mese"], ["tutto", "Tutto"]];
 const STRATEGIE = {vantaggio_sfavorita: ["risultato_esatto", "sullo 0-0"], risultato_sul_tabellone: ["risultato_esatto", "dopo il gol"],
                    goleada: ["goleada", ""]};
 const NOMI = {risultato_esatto: "Risultato Esatto", goleada: "Goleada"};
@@ -135,6 +135,10 @@ function nelPeriodo(quando, periodo, adesso) {
   if (periodo === "tutto") return true;
   const g = giorno(quando), oggi = giorno(adesso);
   if (periodo === "oggi") return g === oggi;
+  if (periodo === "ieri") {   // il giorno prima, nell'ora del telefono (29/12/2026)
+    const ieri = new Date(adesso); ieri.setDate(ieri.getDate() - 1);
+    return g === giorno(ieri);
+  }
   if (periodo === "mese") return g.slice(0, 7) === oggi.slice(0, 7);
   const inizio = new Date(adesso); inizio.setDate(inizio.getDate() - 6);
   return g >= giorno(inizio) && g <= oggi;
