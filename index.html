@@ -34,13 +34,20 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 .numero,.scheda,.riquadro{background:var(--carta);border:1px solid var(--bordo);border-radius:12px}
 .numero{padding:12px}.numero .e{font-size:12.5px;color:var(--secondo)}.numero .v{font-size:24px;font-weight:600;margin:2px 0;font-variant-numeric:tabular-nums}.numero .s{font-size:12px;color:var(--secondo)}
 .bene{color:var(--bene)}.male{color:var(--male)}
+.modo{background:var(--carta);border:1px solid var(--bordo);border-top:3px solid var(--tinta);border-radius:12px;padding:10px 12px 12px;min-width:0}
+.sim{--tinta:var(--blu)}.vera{--tinta:var(--arancio)}
+.pallino{width:8px;height:8px;border-radius:50%;background:var(--tinta);display:inline-block;flex:none}
+.modo .t{font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px}.modo .d{font-size:12px;color:var(--secondo);margin-bottom:9px}
+.modo .e{font-size:12px;color:var(--tenue)}.modo .v{font-size:23px;font-weight:600;font-variant-numeric:tabular-nums;margin-bottom:7px}
+.modo .p{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}.modo .s{font-size:12px;color:var(--secondo)}
+.numero.largo{grid-column:1/-1;padding:10px 12px}.numero.largo .v{font-size:15px;margin:0 0 1px}
 .scheda{margin-bottom:10px;overflow:hidden}
 .scheda .su{padding:10px 12px 4px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}.scheda .su b{font-size:15px;font-weight:600}.scheda .su span{font-size:12px;color:var(--secondo);white-space:nowrap}
 .scheda .cosa{padding:0 12px 10px;font-size:13.5px}
 .chip{font-size:12px;padding:2px 8px;border-radius:6px;font-weight:600;margin-right:6px;white-space:nowrap}
 .chip.risultato_esatto{background:var(--re-f);color:var(--re-t)}.chip.goleada{background:var(--go-f);color:var(--go-t)}
 .due{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--riga)}.due>div{padding:9px 12px;min-width:0}.due>div+div{border-left:1px solid var(--riga);background:var(--carta2)}
-.due .k{font-size:11px;color:var(--tenue);letter-spacing:.03em}.due .n{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}.due .x{font-size:12px;color:var(--secondo)}
+.due .k{font-size:12px;font-weight:600;color:var(--secondo);display:flex;align-items:center;gap:6px;margin-bottom:2px}.due .n.fermo{color:var(--tenue);font-weight:500}.due .n{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}.due .x{font-size:12px;color:var(--secondo)}
 .perche{border-top:1px solid var(--riga);font-size:13px}.perche>summary{padding:9px 12px;cursor:pointer;color:var(--secondo)}
 .perche p{margin:0;padding:0 12px 8px}.perche ul{list-style:none;margin:0;padding:0 12px 8px}.perche li{padding:2px 0 2px 20px;position:relative}
 .perche li::before{content:"✓";position:absolute;left:0;color:var(--bene);font-weight:600}.perche .campo{color:var(--secondo)}
@@ -88,8 +95,8 @@ form .avviso-accesso{min-height:20px;margin-top:10px;font-size:13px;color:var(--
     <div id="errore" class="errore" hidden aria-live="polite"></div>
     <div class="periodi" id="periodi"></div>
     <div class="numeri" id="numeri"></div>
-    <h2>Teoriche ed effettive</h2>
-    <p class="nota">Cosa avrebbe fatto la simulazione e cosa hai fatto tu. Tutte e due in leva, partendo da <span id="partenza"></span>.</p>
+    <h2>Operazione per operazione</h2>
+    <p class="nota">A sinistra la simulazione, a destra quello che hai fatto tu. Tutte e due in leva, partendo da <span id="partenza"></span>.</p>
     <div id="schede"></div>
     <h2>Andamento</h2>
     <div class="legenda" id="legenda"></div>
@@ -204,7 +211,7 @@ function modello(dati, periodo, adesso) {
   };
   return {
     schede,
-    cassaVera: ultima ? Number(ultima.cassa_dopo) : CASSA_INIZIALE,
+    cassaVera: ultima ? Number(ultima.cassa_dopo) : CASSA_INIZIALE, vereInTutto: dati.vere.length,
     cassaTeorica: due(CASSA_INIZIALE + somma(teoriche, o => leva.get(o.id).profitto)),
     teorico: somma(nel, o => leva.get(o.id).profitto), teoriche: nel.length, teoricheVinte: nel.filter(o => leva.get(o.id).profitto > 0).length,
     effettivo: somma(vereNel, v => Number(v.risultato)), effettive: dati.vere.filter(v => nelPeriodo(v.aperta_at || v.created_at, periodo, adesso)).length,
@@ -316,17 +323,20 @@ let periodo = "oggi", dati = null, letto = null;
 
 function disegnaNumeri(m) {
   const colore = v => v > 0 ? " bene" : v < 0 ? " male" : "";
-  const carta = (etichetta, valore, classe, sotto) => crea("div", {class: "numero"},
-    crea("div", {class: "e"}, etichetta), crea("div", {class: "v" + classe}, valore), crea("div", {class: "s"}, sotto));
+  const quando = {oggi: "oggi", ieri: "ieri", "7": "in 7 giorni", mese: "nel mese", tutto: "in tutto"}[periodo];
+  const modo = (classe, titolo, cosa, cassa, guadagno, sotto) => crea("div", {class: "modo " + classe},
+    crea("div", {class: "t"}, crea("i", {class: "pallino"}), titolo), crea("div", {class: "d"}, cosa),
+    crea("div", {class: "e"}, "Cassa adesso"), crea("div", {class: "v"}, euro(cassa)),
+    crea("div", {class: "p" + colore(guadagno)}, euro(guadagno, guadagno !== 0) + " " + quando), crea("div", {class: "s"}, sotto));
   const a = m.avvisi;
   $("numeri").replaceChildren(
-    carta("Cassa vera", euro(m.cassaVera), "", "partita da " + euro(CASSA_INIZIALE)),
-    carta("Teoriche, in leva", euro(m.teorico, true), colore(m.teorico),
-          m.teoriche ? m.teoricheVinte + " su " + m.teoriche + " vinte · cassa " + euro(m.cassaTeorica) : "nessuna chiusa · cassa " + euro(m.cassaTeorica)),
-    carta("Effettive", euro(m.effettivo, m.effettivo !== 0), colore(m.effettivo),
-          m.effettive ? m.effettive + (m.effettive === 1 ? " operazione" : " operazioni") : "nessuna operazione"),
-    carta("Avvisi «da guardare»", String(a.tutti), "",
-          "Entro " + a.entro + " · No " + a.no + " · Troppo tardi " + a.tardi + (a.senza ? " · senza risposta " + a.senza : "")));
+    modo("sim", "Simulazione", "senza denaro vero", m.cassaTeorica, m.teorico,
+         m.teoriche ? m.teoricheVinte + " su " + m.teoriche + " vinte" : "nessuna chiusa"),
+    modo("vera", "Operazioni vere", "registrate su Telegram", m.cassaVera, m.effettivo,
+         m.effettive ? m.effettive + (m.effettive === 1 ? " operazione" : " operazioni")
+         : m.vereInTutto ? "nessuna operazione" : "nessuna finora: la cassa si muove quando registri un risultato"),
+    crea("div", {class: "numero largo"}, crea("div", {class: "v"}, a.tutti + (a.tutti === 1 ? " avviso" : " avvisi") + " «da guardare» " + quando),
+         crea("div", {class: "s"}, "Entro " + a.entro + " · No " + a.no + " · Troppo tardi " + a.tardi + (a.senza ? " · senza risposta " + a.senza : ""))));
 }
 
 /** «Perché è entrata»: motivo, controlli fatti e campo di quel momento, salvati dal programma all'ingresso. */
@@ -336,7 +346,7 @@ function perche(operazione, partita) {
   const c = i.campo, coppia = v => Array.isArray(v) ? v[0] + "-" + v[1] : "n.d.";
   const campo = c && "Campo negli ultimi " + c.minuti + "'" + (partita ? " (" + partita.casa + " - " + partita.ospite + ")" : "") + ", non usato per decidere: tiri "
     + coppia(c.tiri) + ", in porta " + coppia(c.porta) + ", angoli " + coppia(c.angoli) + ", spinta " + coppia(c.spinta) + ".";
-  return crea("details", {class: "perche"}, crea("summary", {}, "Perché è entrata"), crea("p", {}, i.motivo),
+  return crea("details", {class: "perche"}, crea("summary", {}, "Perché la simulazione è entrata"), crea("p", {}, i.motivo),
               crea("ul", {}, (i.controlli || []).map(riga => crea("li", {}, riga))), campo ? crea("p", {class: "campo"}, campo) : null);
 }
 
@@ -348,17 +358,17 @@ function disegnaSchede(m) {
     const t = s.teorica, v = s.vera;
     const sinistra = !t ? [crea("div", {class: "n"}, "Nessuna"), crea("div", {class: "x"}, "nessuna simulazione su questa operazione")]
       : [crea("div", {class: "n" + (t.profitto > 0 ? " bene" : t.profitto < 0 ? " male" : "")}, t.profitto === null ? "Aperta" : euro(t.profitto, true)),
-         crea("div", {class: "x"}, "su " + euro(t.cassa) + " · " + uscita(t.operazione))];
-    const destra = !v ? [crea("div", {class: "n"}, "Non entrato"), crea("div", {class: "x"}, risposta(s.avviso))]
+         crea("div", {class: "x"}, "entrata al " + s.minuto + "' a " + numero(s.quota)),
+         t.profitto === null ? null : crea("div", {class: "x"}, uscita(t.operazione)), crea("div", {class: "x"}, "su " + euro(t.cassa))];
+    const destra = !v ? [crea("div", {class: "n fermo"}, "Non entrato"), crea("div", {class: "x"}, risposta(s.avviso))]
       : [crea("div", {class: "n" + (v.risultato > 0 ? " bene" : v.risultato < 0 ? " male" : "")}, v.risultato === null ? "Aperta" : euro(Number(v.risultato), true)),
-         crea("div", {class: "x"}, (v.quota ? "a " + numero(v.quota) : "quota non scritta") + (v.puntata ? " · puntata " + euro(Number(v.puntata)) : "")
-              + (v.cassa_prima ? " · su " + euro(Number(v.cassa_prima)) : ""))];
+         crea("div", {class: "x"}, (v.quota ? "entrato a " + numero(v.quota) : "quota non scritta") + (v.puntata ? " · puntata " + euro(Number(v.puntata)) : "")),
+         v.cassa_prima ? crea("div", {class: "x"}, "su " + euro(Number(v.cassa_prima))) : null];
     return crea("div", {class: "scheda"},
       crea("div", {class: "su"}, crea("b", {}, titolo), crea("span", {}, (p ? p.campionato + " · " : "") + data(s.quando))),
       crea("div", {class: "cosa"}, crea("span", {class: "chip " + s.strategia}, NOMI[s.strategia] || s.strategia),
-           "banca " + bancato(s.bancato) + (s.minuto !== null && s.minuto !== undefined ? " al " + s.minuto + "'" : "") + (s.quota ? " a " + numero(s.quota) : "")
-           + (s.variante ? " (" + s.variante + ")" : "")),
-      crea("div", {class: "due"}, crea("div", {}, crea("div", {class: "k"}, "TEORICA"), sinistra), crea("div", {}, crea("div", {class: "k"}, "EFFETTIVA"), destra)),
+           "banca " + bancato(s.bancato) + (s.variante ? " (" + s.variante + ")" : "")),
+      crea("div", {class: "due"}, crea("div", {}, crea("div", {class: "k sim"}, crea("i", {class: "pallino"}), "Simulazione"), sinistra), crea("div", {}, crea("div", {class: "k vera"}, crea("i", {class: "pallino"}), "Operazione vera"), destra)),
       t ? perche(t.operazione, p) : null);
   }));
 }
@@ -372,7 +382,7 @@ function scala(minimo, massimo) {   // quattro tacche tonde che contengono i val
 }
 
 function disegnaAndamento(m) {
-  const serie = [["Teorico in leva", m.serieTeorica, "var(--blu)", null, m.teorico], ["Effettivo", m.serieEffettiva, "var(--arancio)", "2 5", m.effettivo]];
+  const serie = [["Simulazione", m.serieTeorica, "var(--blu)", null, m.teorico], ["Operazioni vere", m.serieEffettiva, "var(--arancio)", "2 5", m.effettivo]];
   $("legenda").replaceChildren(...serie.map(([nome, , colore, , totale]) =>
     crea("span", {}, crea("i", {class: "quadrato", style: "background:" + colore}), nome + " " + euro(totale, totale !== 0))));
   const punti = serie.flatMap(s => s[1]);
