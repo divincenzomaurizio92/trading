@@ -363,7 +363,7 @@ function disegnaNumeri(m) {
     modo("vera", "Operazioni vere", "registrate su Telegram", m.cassaVera, m.effettivo,
          m.effettive ? m.effettive + (m.effettive === 1 ? " operazione" : " operazioni")
          : m.vereInTutto ? "nessuna operazione" : "nessuna finora: la cassa si muove quando registri un risultato", m.datiVere),
-    crea("div", {class: "numero largo"}, crea("div", {class: "v"}, a.tutti + (a.tutti === 1 ? " avviso" : " avvisi") + " «da guardare» " + quando),
+    crea("div", {class: "numero largo"}, crea("div", {class: "v"}, a.tutti + (a.tutti === 1 ? " avviso" : " avvisi") + " «da seguire» " + quando),
          crea("div", {class: "s"}, "Entro " + a.entro + " · No " + a.no + " · Troppo tardi " + a.tardi + (a.senza ? " · senza risposta " + a.senza : ""))));
 }
 
