@@ -218,7 +218,9 @@ function modello(dati, periodo, adesso) {
     avvisi: {tutti: avvisi.length, entro: conta("entro"), no: conta("no"), tardi: conta("troppo_tardi"), senza: conta(null)},
     serieTeorica: serie(nel, o => o.chiusa_at, o => leva.get(o.id).profitto),
     serieEffettiva: serie(vereNel, v => v.chiusa_at, v => Number(v.risultato)),
-    partite: dati.partite.filter(p => nelPeriodo(p.inizio, periodo, adesso)).sort((a, b) => Date.parse(b.inizio) - Date.parse(a.inizio))
+    // il giorno più recente in cima; dentro il giorno dalla prima all'ultima partita (Maurizio, 29/12/2026)
+    partite: dati.partite.filter(p => nelPeriodo(p.inizio, periodo, adesso))
+      .sort((a, b) => giorno(b.inizio).localeCompare(giorno(a.inizio)) || Date.parse(a.inizio) - Date.parse(b.inizio) || a.casa.localeCompare(b.casa))
       .map(p => ({partita: p, risultato: risultati.get(p.id) || dati.inCorso[p.id] || null,
                   avvisi: guardare.filter(a => a.partita_id === p.id).length,
                   operazioni: simulate.filter(o => o.partita_id === p.id).length + dati.vere.filter(v => v.partita_id === p.id).length})),
