@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Trading calcio</title>
+<!--
+  Pagina di sola lettura dello storico (decisa il 28/12/2026). Non scrive nulla e non piazza nulla.
+  Legge le tabelle trading_* di hub-dev dopo l'accesso con email e password dell'Hub: senza accesso
+  il database non restituisce niente (regole sulle tabelle). Qui dentro non ci sono dati né segreti:
+  la chiave sotto è quella pubblica del progetto, fatta per stare nelle pagine.
+  Le operazioni teoriche sono mostrate IN LEVA, con la stessa regola della cassa vera (Maurizio,
+  28/12/2026); il valore a responsabilità fissa resta nel database per l'analisi delle soglie.
+-->
+<style>
+:root{--pagina:#f4f4f2;--carta:#fff;--carta2:#fafaf8;--bordo:#e4e4e0;--riga:#ececea;--testo:#1a1a1a;--secondo:#666;--tenue:#8a8a86;
+  --bene:#0a7d1c;--male:#c62828;--blu:#257de0;--arancio:#f47230;--griglia:#e7e7e7;--asse:#c2c2c2;
+  --re-f:#ebe8fb;--re-t:#4a36b0;--go-f:#dcf3ec;--go-t:#0b6b55;--attivo-f:#1a1a1a;--attivo-t:#fff}
+@media (prefers-color-scheme:dark){:root{--pagina:#141414;--carta:#1f1f1f;--carta2:#262626;--bordo:#333;--riga:#303030;--testo:#efefef;--secondo:#a6a6a6;--tenue:#8a8a8a;
+  --bene:#3fc85a;--male:#f0706f;--blu:#338ced;--arancio:#e76624;--griglia:#303030;--asse:#474747;
+  --re-f:#2d2752;--re-t:#c9c1f5;--go-f:#0f3a30;--go-t:#8fe0c8;--attivo-f:#efefef;--attivo-t:#191919}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--pagina);color:var(--testo);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:15px;line-height:1.4}
+main{max-width:640px;margin:0 auto;padding:16px 14px 40px}
+h1{font-size:20px;font-weight:600;margin:0}h2{font-size:16px;font-weight:600;margin:24px 0 3px}
+.testa{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px}
+.nota{font-size:12.5px;color:var(--secondo);margin:0 0 10px}
+button{font:inherit;color:var(--secondo);background:var(--carta);border:1px solid var(--bordo);border-radius:8px;padding:6px 12px;cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--blu);outline-offset:2px}
+.periodi{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.periodi button[aria-pressed="true"]{background:var(--attivo-f);color:var(--attivo-t);border-color:var(--attivo-f)}
+.numeri{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.numero,.scheda,.riquadro{background:var(--carta);border:1px solid var(--bordo);border-radius:12px}
+.numero{padding:12px}.numero .e{font-size:12.5px;color:var(--secondo)}.numero .v{font-size:24px;font-weight:600;margin:2px 0;font-variant-numeric:tabular-nums}.numero .s{font-size:12px;color:var(--secondo)}
+.bene{color:var(--bene)}.male{color:var(--male)}
+.scheda{margin-bottom:10px;overflow:hidden}
+.scheda .su{padding:10px 12px 4px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}.scheda .su b{font-size:15px;font-weight:600}.scheda .su span{font-size:12px;color:var(--secondo);white-space:nowrap}
+.scheda .cosa{padding:0 12px 10px;font-size:13.5px}
+.chip{font-size:12px;padding:2px 8px;border-radius:6px;font-weight:600;margin-right:6px;white-space:nowrap}
+.chip.risultato_esatto{background:var(--re-f);color:var(--re-t)}.chip.goleada{background:var(--go-f);color:var(--go-t)}
+.due{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--riga)}.due>div{padding:9px 12px;min-width:0}.due>div+div{border-left:1px solid var(--riga);background:var(--carta2)}
+.due .k{font-size:11px;color:var(--tenue);letter-spacing:.03em}.due .n{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}.due .x{font-size:12px;color:var(--secondo)}
+.perche{border-top:1px solid var(--riga);font-size:13px}.perche>summary{padding:9px 12px;cursor:pointer;color:var(--secondo)}
+.perche p{margin:0;padding:0 12px 8px}.perche ul{list-style:none;margin:0;padding:0 12px 8px}.perche li{padding:2px 0 2px 20px;position:relative}
+.perche li::before{content:"✓";position:absolute;left:0;color:var(--bene);font-weight:600}.perche .campo{color:var(--secondo)}
+.riquadro{padding:10px 8px 4px}
+.legenda{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--secondo);margin-bottom:6px}.legenda span{display:flex;align-items:center;gap:5px}
+.quadrato{width:10px;height:10px;border-radius:2px;display:inline-block}
+svg text{font-size:11px;fill:var(--secondo);font-family:inherit}
+.giorno{font-size:12.5px;color:var(--secondo);margin:14px 0 6px}
+details.partita{border-top:1px solid var(--riga)}details.partita:first-child{border-top:0}
+details.partita>summary{display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;list-style:none}
+details.partita>summary::-webkit-details-marker{display:none}
+summary .ora{width:40px;color:var(--secondo);font-size:12.5px}summary .chi{flex:1;min-width:0}summary .chi small{display:block;color:var(--secondo);font-size:12px}
+summary .quanti{font-size:12px;color:var(--secondo);white-space:nowrap}summary .freccia{color:var(--tenue);transition:transform .15s}details[open]>summary .freccia{transform:rotate(90deg)}
+.dettaglio{padding:2px 12px 12px;font-size:13px}.dettaglio table{width:100%;border-collapse:collapse;margin:6px 0 10px}.dettaglio td{padding:3px 0;border-top:1px solid var(--riga)}.dettaglio td+td{text-align:right;font-variant-numeric:tabular-nums}
+.dettaglio h3{font-size:13px;font-weight:600;margin:10px 0 2px}.avviso{padding:6px 0;border-top:1px solid var(--riga)}.avviso small{color:var(--secondo)}
+.altre>summary{padding:10px 12px;color:var(--secondo);cursor:pointer;font-size:13.5px}
+.errore{background:var(--carta);border:1px solid var(--male);color:var(--male);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:13.5px}
+.vuoto{color:var(--secondo);font-size:13.5px;padding:14px 12px}
+form{max-width:340px;margin:12vh auto 0;background:var(--carta);border:1px solid var(--bordo);border-radius:14px;padding:20px}
+form label{display:block;font-size:13px;color:var(--secondo);margin:12px 0 4px}
+form input{width:100%;font:inherit;padding:9px 10px;border:1px solid var(--bordo);border-radius:8px;background:var(--pagina);color:var(--testo)}
+form button{width:100%;margin-top:16px;background:var(--attivo-f);color:var(--attivo-t);border-color:var(--attivo-f);padding:10px}
+form .avviso-accesso{min-height:20px;margin-top:10px;font-size:13px;color:var(--male)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <form id="accesso" hidden>
+    <h1>Trading calcio</h1>
+    <p class="nota" style="margin-top:6px">Entra con l'email e la password dell'Hub di prova.</p>
+    <label for="email">Email</label>
+    <input id="email" type="email" autocomplete="username" required>
+    <label for="password">Password</label>
+    <input id="password" type="password" autocomplete="current-password" required aria-describedby="avviso-accesso">
+    <button type="submit">Entra</button>
+    <div id="avviso-accesso" class="avviso-accesso" aria-live="polite"></div>
+  </form>
+
+  <div id="pagina" hidden>
+    <div class="testa">
+      <h1>Trading calcio</h1>
+      <span><button id="aggiorna" type="button">Aggiorna</button> <button id="esci" type="button">Esci</button></span>
+    </div>
+    <div id="errore" class="errore" hidden aria-live="polite"></div>
+    <div class="periodi" id="periodi"></div>
+    <div class="numeri" id="numeri"></div>
+    <h2>Teoriche ed effettive</h2>
+    <p class="nota">Cosa avrebbe fatto la simulazione e cosa hai fatto tu. Tutte e due in leva, partendo da <span id="partenza"></span>.</p>
+    <div id="schede"></div>
+    <h2>Andamento</h2>
+    <div class="legenda" id="legenda"></div>
+    <div class="riquadro" id="andamento"></div>
+    <h2>Partite seguite</h2>
+    <p class="nota">Tocca una partita per statistiche, quota e avvisi.</p>
+    <div id="partite"></div>
+    <p class="nota" id="piede" style="margin-top:14px"></p>
+  </div>
+</main>
+
+<script>
+"use strict";
+// --- dove leggere ---------------------------------------------------------------------------------
+const INDIRIZZO = "https://mpzfbcoluxsugwyuntnk.supabase.co";            // hub-dev
+const CHIAVE_PUBBLICA = "sb_publishable_uf49nk5YukaR2e5NVVsbLg_HD5IIdnb";   // pubblica: non dà accesso ai dati
+const CASSA_INIZIALE = 500;       // come la cassa vera
+const QUOTA_MASSIMA = 30;         // il limite degli avvisi, disegnato nel grafico della quota
+const RIGHE_MASSIME = 1000;       // quante righe restituisce il database in una lettura
+const MEMORIA = "trading-calcio-sessione";
+const PERIODI = [["oggi", "Oggi"], ["7", "7 giorni"], ["mese", "Mese"], ["tutto", "Tutto"]];
+const STRATEGIE = {vantaggio_sfavorita: ["risultato_esatto", "sullo 0-0"], risultato_sul_tabellone: ["risultato_esatto", "dopo il gol"],
+                   goleada: ["goleada", ""]};
+const NOMI = {risultato_esatto: "Risultato Esatto", goleada: "Goleada"};
+const VOCI = {altro_casa: "altro risultato casa", altro_ospite: "altro risultato ospite", altro_pareggio: "altro pareggio"};
+const RISPOSTE = {entro: "Entro", no: "No", troppo_tardi: "Troppo tardi"};
+const FINITE = ["FT", "AET", "PEN"];
+
+// --- numeri e date --------------------------------------------------------------------------------
+const due = v => Math.round(v * 100) / 100;
+function euro(v, segno) {
+  const t = Math.abs(v).toLocaleString("it-IT", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  return (v < 0 ? "−" : segno ? "+" : "") + t + " €";
+}
+const numero = v => Number(v).toLocaleString("it-IT", {maximumFractionDigits: v >= 100 ? 0 : v >= 10 ? 1 : 2});
+function giorno(quando) {   // «2026-12-28» nell'ora del telefono
+  const d = new Date(quando);
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+const ora = quando => new Date(quando).toLocaleTimeString("it-IT", {hour: "2-digit", minute: "2-digit"});
+const data = quando => new Date(quando).toLocaleDateString("it-IT", {day: "2-digit", month: "2-digit"});
+function nelPeriodo(quando, periodo, adesso) {
+  if (periodo === "tutto") return true;
+  const g = giorno(quando), oggi = giorno(adesso);
+  if (periodo === "oggi") return g === oggi;
+  if (periodo === "mese") return g.slice(0, 7) === oggi.slice(0, 7);
+  const inizio = new Date(adesso); inizio.setDate(inizio.getDate() - 6);
+  return g >= giorno(inizio) && g <= oggi;
+}
+
+// --- calcoli (senza toccare la pagina: si provano da soli) ----------------------------------------
+/** Le operazioni teoriche in leva: ognuna usa la cassa del momento in cui entra, anche se un'altra è
+ *  ancora aperta. Il database le tiene a responsabilità fissa: qui conta solo il loro rendimento. */
+function inLeva(operazioni) {
+  const esiti = new Map(), chiuse = [];
+  for (const o of [...operazioni].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at))) {
+    const ingresso = Date.parse(o.created_at);
+    const cassa = due(CASSA_INIZIALE + chiuse.filter(c => c.quando <= ingresso).reduce((s, c) => s + c.profitto, 0));
+    const finita = o.chiusa_at && o.profitto !== null && Number(o.responsabilita) > 0;
+    const profitto = finita ? due(Number(o.profitto) / Number(o.responsabilita) * cassa) : null;
+    esiti.set(o.id, {cassa, profitto});
+    if (finita) chiuse.push({quando: Date.parse(o.chiusa_at), profitto});
+  }
+  return esiti;
+}
+
+function bancato(voce) { return VOCI[voce] || voce; }
+
+/** Tutto quello che la pagina mostra per un periodo, a partire dalle righe del database. */
+function modello(dati, periodo, adesso) {
+  const partite = new Map(dati.partite.map(p => [p.id, p]));
+  const risultati = new Map(dati.risultati.map(r => [r.partita_id, r]));
+  // la variante «con il campo» (29/12/2026) è un confronto a parte: per ora la pagina non la mostra
+  const simulate = dati.operazioni.filter(o => o.tipo === "simulata" && o.operazione !== "vantaggio_sfavorita_campo");
+  const leva = inLeva(simulate);
+  const guardare = dati.avvisi.filter(a => a.tipo === "da_guardare");
+  const usate = new Set();
+  const schede = [];
+  for (const o of simulate) {
+    if (!nelPeriodo(o.created_at, periodo, adesso)) continue;
+    const [strategia, variante] = STRATEGIE[o.operazione] || [o.operazione, ""];
+    const avviso = guardare.find(a => a.partita_id === o.partita_id && a.bancato === o.bancato && a.codice === o.operazione);
+    const vera = dati.vere.find(v => v.partita_id === o.partita_id && v.bancato === o.bancato && v.strategia === strategia && !usate.has(v.id));
+    if (vera) usate.add(vera.id);
+    schede.push({quando: o.created_at, partita: partite.get(o.partita_id), risultato: risultati.get(o.partita_id), strategia, variante,
+                 bancato: o.bancato, minuto: o.minuto_ingresso, quota: o.quota_ingresso, teorica: {...leva.get(o.id), operazione: o}, avviso, vera});
+  }
+  for (const v of dati.vere) {   // operazioni vere senza una simulata accanto
+    if (usate.has(v.id) || !nelPeriodo(v.aperta_at || v.created_at, periodo, adesso)) continue;
+    schede.push({quando: v.aperta_at || v.created_at, partita: partite.get(v.partita_id) || null, nome: v.partita,
+                 risultato: risultati.get(v.partita_id), strategia: v.strategia, variante: "", bancato: v.bancato,
+                 minuto: v.minuto_avviso, quota: v.quota_avviso, teorica: null, avviso: null, vera: v});
+  }
+  schede.sort((a, b) => Date.parse(b.quando) - Date.parse(a.quando));
+
+  const teoriche = simulate.filter(o => leva.get(o.id).profitto !== null);
+  const nel = teoriche.filter(o => nelPeriodo(o.chiusa_at, periodo, adesso));
+  const vereChiuse = dati.vere.filter(v => v.chiusa_at && v.risultato !== null);
+  const vereNel = vereChiuse.filter(v => nelPeriodo(v.chiusa_at, periodo, adesso));
+  const ultima = [...vereChiuse].sort((a, b) => Date.parse(a.chiusa_at) - Date.parse(b.chiusa_at)).pop();
+  const avvisi = guardare.filter(a => nelPeriodo(a.inviato_at, periodo, adesso));
+  const conta = r => avvisi.filter(a => a.risposta === r).length;
+  const somma = (righe, f) => due(righe.reduce((s, x) => s + f(x), 0));
+  const serie = (righe, quando, valore) => {
+    let totale = 0;
+    return [...righe].sort((a, b) => Date.parse(quando(a)) - Date.parse(quando(b)))
+      .map(x => ({quando: Date.parse(quando(x)), valore: totale = due(totale + valore(x))}));
+  };
+  return {
+    schede,
+    cassaVera: ultima ? Number(ultima.cassa_dopo) : CASSA_INIZIALE,
+    cassaTeorica: due(CASSA_INIZIALE + somma(teoriche, o => leva.get(o.id).profitto)),
+    teorico: somma(nel, o => leva.get(o.id).profitto), teoriche: nel.length, teoricheVinte: nel.filter(o => leva.get(o.id).profitto > 0).length,
+    effettivo: somma(vereNel, v => Number(v.risultato)), effettive: dati.vere.filter(v => nelPeriodo(v.aperta_at || v.created_at, periodo, adesso)).length,
+    avvisi: {tutti: avvisi.length, entro: conta("entro"), no: conta("no"), tardi: conta("troppo_tardi"), senza: conta(null)},
+    serieTeorica: serie(nel, o => o.chiusa_at, o => leva.get(o.id).profitto),
+    serieEffettiva: serie(vereNel, v => v.chiusa_at, v => Number(v.risultato)),
+    partite: dati.partite.filter(p => nelPeriodo(p.inizio, periodo, adesso)).sort((a, b) => Date.parse(b.inizio) - Date.parse(a.inizio))
+      .map(p => ({partita: p, risultato: risultati.get(p.id) || dati.inCorso[p.id] || null,
+                  avvisi: guardare.filter(a => a.partita_id === p.id).length,
+                  operazioni: simulate.filter(o => o.partita_id === p.id).length + dati.vere.filter(v => v.partita_id === p.id).length})),
+    troppeRighe: Object.keys(dati.piene || {}),
+  };
+}
+
+/** Come è uscita un'operazione teorica, in due parole. */
+function uscita(o) {
+  if (!o.chiusa_at) return "aperta";
+  return (o.quota_uscita ? "uscita al " + o.minuto_uscita + "' a " + numero(o.quota_uscita) : "chiusa al " + o.minuto_uscita + "'")
+       + (o.motivo_uscita ? ", " + o.motivo_uscita : "");
+}
+function risposta(avviso) {
+  if (!avviso) return "nessun avviso";
+  return "avviso al " + avviso.minuto + "': " + (RISPOSTE[avviso.risposta] || "senza risposta");
+}
+function favorita(p) {
+  const lato = {casa: 0, ospite: 1}[p.lato_favorita];
+  if (lato === undefined) return "equilibrata";
+  const quota = Array.isArray(p.quote_1x2) ? p.quote_1x2[lato * 2] : null;
+  return "favorita " + [p.casa, p.ospite][lato] + (quota ? " " + numero(quota) : "") + (p.favorita_al_limite ? " (al limite)" : "");
+}
+function stato(r) {
+  if (!r) return "non iniziata";
+  if (FINITE.includes(r.stato)) return "finita";
+  if (r.stato === "HT") return "intervallo";
+  return r.minuto ? r.minuto + "'" : "in corso";
+}
+/** Per il grafico della quota: [minuto disegnato, quota a cui si banca] per ogni lettura giocata. */
+function serieQuota(letture, voce) {
+  const punti = [];
+  for (const r of letture) {
+    const banca = r.quote && r.quote[voce] && r.quote[voce].banca;
+    if (!banca || !banca.length || r.minuto === null || r.stato === "HT") continue;
+    punti.push([Math.min(r.minuto + (r.recupero || 0), r.stato === "1H" ? 50 : 100) + (r.stato === "1H" ? 0 : 5), Number(banca[0][0])]);
+  }
+  return punti;
+}
+
+// --- accesso e letture ----------------------------------------------------------------------------
+let sessione = null;
+function ricorda(s) {
+  sessione = s;
+  try { s ? localStorage.setItem(MEMORIA, JSON.stringify(s)) : localStorage.removeItem(MEMORIA); } catch (e) { /* navigazione privata */ }
+}
+async function chiedi(percorso, corpo) {
+  const r = await fetch(INDIRIZZO + "/auth/v1/" + percorso, {method: "POST",
+    headers: {apikey: CHIAVE_PUBBLICA, "Content-Type": "application/json"}, body: JSON.stringify(corpo)});
+  if (!r.ok) throw Object.assign(new Error("accesso"), {codice: r.status});
+  const j = await r.json();
+  ricorda({accesso: j.access_token, rinnovo: j.refresh_token, scade: Date.now() + (j.expires_in - 60) * 1000});
+}
+async function entrato() {
+  if (!sessione) { try { sessione = JSON.parse(localStorage.getItem(MEMORIA)); } catch (e) { sessione = null; } }
+  if (!sessione || !sessione.rinnovo) return false;
+  if (Date.now() < sessione.scade) return true;
+  try { await chiedi("token?grant_type=refresh_token", {refresh_token: sessione.rinnovo}); return true; }
+  catch (e) { if (e.codice) ricorda(null); return Boolean(sessione); }   // senza rete si tiene la sessione e si riprova dopo
+}
+async function leggi(tabella, domanda) {
+  if (!await entrato()) throw Object.assign(new Error("accesso"), {codice: 401});
+  const r = await fetch(INDIRIZZO + "/rest/v1/" + tabella + "?" + domanda,
+                        {headers: {apikey: CHIAVE_PUBBLICA, Authorization: "Bearer " + sessione.accesso}});
+  if (r.status === 401) { sessione.scade = 0; ricorda(sessione); }
+  if (!r.ok) throw Object.assign(new Error("lettura di " + tabella), {codice: r.status});
+  return r.json();
+}
+async function caricaTutto(adesso) {
+  const tabelle = {
+    partite: ["trading_partite", "select=id,fixture_id,campionato,inizio,casa,ospite,quote_1x2,lato_favorita,favorita_al_limite&order=inizio.desc"],
+    risultati: ["trading_risultati", "select=partita_id,stato,gol_casa,gol_ospite"],
+    operazioni: ["trading_operazioni", "select=id,partita_id,tipo,operazione,bancato,minuto_ingresso,quota_ingresso,responsabilita,minuto_uscita,quota_uscita,motivo_uscita,profitto,created_at,chiusa_at,ingresso&order=created_at.desc"],
+    vere: ["trading_operazioni_vere", "select=*&order=created_at.desc"],
+    avvisi: ["trading_avvisi", "select=id,partita_id,tipo,strategia,bancato,inviato_at,minuto,gol_casa,gol_ospite,risposta,codice:dati->>codice&tipo=eq.da_guardare&order=inviato_at.desc"],
+  };
+  const nomi = Object.keys(tabelle);
+  const righe = await Promise.all(nomi.map(n => leggi(tabelle[n][0], tabelle[n][1] + "&limit=" + RIGHE_MASSIME)));
+  const dati = {inCorso: {}, piene: {}};
+  nomi.forEach((n, i) => { dati[n] = righe[i]; if (righe[i].length >= RIGHE_MASSIME) dati.piene[n] = true; });
+  // le partite di oggi senza risultato finale: punteggio e minuto dall'ultima lettura
+  const finite = new Set(dati.risultati.map(r => r.partita_id));
+  const aperte = dati.partite.filter(p => !finite.has(p.id) && Math.abs(adesso - Date.parse(p.inizio)) < 6 * 3600e3 && Date.parse(p.inizio) <= adesso);
+  await Promise.all(aperte.map(async p => {
+    const [ultima] = await leggi("trading_quote", "select=stato,minuto,gol_casa,gol_ospite&partita_id=eq." + p.id + "&order=rilevata_at.desc&limit=1");
+    if (ultima && ultima.gol_casa !== null) dati.inCorso[p.id] = ultima;
+  }));
+  return dati;
+}
+
+// --- disegno --------------------------------------------------------------------------------------
+/** Crea un elemento: il testo passa sempre da qui, mai come HTML. */
+function crea(nome, attributi, ...figli) {
+  const svg = ["svg", "line", "polyline", "circle", "text", "g"].includes(nome);
+  const e = svg ? document.createElementNS("http://www.w3.org/2000/svg", nome) : document.createElement(nome);
+  for (const [k, v] of Object.entries(attributi || {})) if (v !== null && v !== undefined && v !== false) e.setAttribute(k, v === true ? "" : v);
+  for (const f of figli.flat()) if (f !== null && f !== undefined && f !== false) e.append(f);
+  return e;
+}
+const $ = id => document.getElementById(id);
+let periodo = "oggi", dati = null, letto = null;
+
+function disegnaNumeri(m) {
+  const colore = v => v > 0 ? " bene" : v < 0 ? " male" : "";
+  const carta = (etichetta, valore, classe, sotto) => crea("div", {class: "numero"},
+    crea("div", {class: "e"}, etichetta), crea("div", {class: "v" + classe}, valore), crea("div", {class: "s"}, sotto));
+  const a = m.avvisi;
+  $("numeri").replaceChildren(
+    carta("Cassa vera", euro(m.cassaVera), "", "partita da " + euro(CASSA_INIZIALE)),
+    carta("Teoriche, in leva", euro(m.teorico, true), colore(m.teorico),
+          m.teoriche ? m.teoricheVinte + " su " + m.teoriche + " vinte · cassa " + euro(m.cassaTeorica) : "nessuna chiusa · cassa " + euro(m.cassaTeorica)),
+    carta("Effettive", euro(m.effettivo, m.effettivo !== 0), colore(m.effettivo),
+          m.effettive ? m.effettive + (m.effettive === 1 ? " operazione" : " operazioni") : "nessuna operazione"),
+    carta("Avvisi «da guardare»", String(a.tutti), "",
+          "Entro " + a.entro + " · No " + a.no + " · Troppo tardi " + a.tardi + (a.senza ? " · senza risposta " + a.senza : "")));
+}
+
+/** «Perché è entrata»: motivo, controlli fatti e campo di quel momento, salvati dal programma all'ingresso. */
+function perche(operazione, partita) {
+  const i = operazione && operazione.ingresso;
+  if (!i || !i.motivo) return null;
+  const c = i.campo, coppia = v => Array.isArray(v) ? v[0] + "-" + v[1] : "n.d.";
+  const campo = c && "Campo negli ultimi " + c.minuti + "'" + (partita ? " (" + partita.casa + " - " + partita.ospite + ")" : "") + ", non usato per decidere: tiri "
+    + coppia(c.tiri) + ", in porta " + coppia(c.porta) + ", angoli " + coppia(c.angoli) + ", spinta " + coppia(c.spinta) + ".";
+  return crea("details", {class: "perche"}, crea("summary", {}, "Perché è entrata"), crea("p", {}, i.motivo),
+              crea("ul", {}, (i.controlli || []).map(riga => crea("li", {}, riga))), campo ? crea("p", {class: "campo"}, campo) : null);
+}
+
+function disegnaSchede(m) {
+  if (!m.schede.length) return $("schede").replaceChildren(crea("div", {class: "scheda vuoto"}, "Nessuna operazione in questo periodo."));
+  $("schede").replaceChildren(...m.schede.map(s => {
+    const p = s.partita, r = s.risultato;
+    const titolo = p ? p.casa + (r && r.gol_casa !== null ? " " + r.gol_casa + "-" + r.gol_ospite + " " : " - ") + p.ospite : (s.nome || "Partita");
+    const t = s.teorica, v = s.vera;
+    const sinistra = !t ? [crea("div", {class: "n"}, "Nessuna"), crea("div", {class: "x"}, "nessuna simulazione su questa operazione")]
+      : [crea("div", {class: "n" + (t.profitto > 0 ? " bene" : t.profitto < 0 ? " male" : "")}, t.profitto === null ? "Aperta" : euro(t.profitto, true)),
+         crea("div", {class: "x"}, "su " + euro(t.cassa) + " · " + uscita(t.operazione))];
+    const destra = !v ? [crea("div", {class: "n"}, "Non entrato"), crea("div", {class: "x"}, risposta(s.avviso))]
+      : [crea("div", {class: "n" + (v.risultato > 0 ? " bene" : v.risultato < 0 ? " male" : "")}, v.risultato === null ? "Aperta" : euro(Number(v.risultato), true)),
+         crea("div", {class: "x"}, (v.quota ? "a " + numero(v.quota) : "quota non scritta") + (v.puntata ? " · puntata " + euro(Number(v.puntata)) : "")
+              + (v.cassa_prima ? " · su " + euro(Number(v.cassa_prima)) : ""))];
+    return crea("div", {class: "scheda"},
+      crea("div", {class: "su"}, crea("b", {}, titolo), crea("span", {}, (p ? p.campionato + " · " : "") + data(s.quando))),
+      crea("div", {class: "cosa"}, crea("span", {class: "chip " + s.strategia}, NOMI[s.strategia] || s.strategia),
+           "banca " + bancato(s.bancato) + (s.minuto !== null && s.minuto !== undefined ? " al " + s.minuto + "'" : "") + (s.quota ? " a " + numero(s.quota) : "")
+           + (s.variante ? " (" + s.variante + ")" : "")),
+      crea("div", {class: "due"}, crea("div", {}, crea("div", {class: "k"}, "TEORICA"), sinistra), crea("div", {}, crea("div", {class: "k"}, "EFFETTIVA"), destra)),
+      t ? perche(t.operazione, p) : null);
+  }));
+}
+
+function scala(minimo, massimo) {   // quattro tacche tonde che contengono i valori
+  const ampiezza = Math.max(massimo - minimo, 1), grezzo = ampiezza / 4, potenza = Math.pow(10, Math.floor(Math.log10(grezzo)));
+  const passo = [1, 2, 2.5, 5, 10].map(x => x * potenza).find(x => x >= grezzo);
+  const basso = Math.floor(minimo / passo) * passo, tacche = [];
+  for (let v = basso; v < massimo + passo - 1e-9; v += passo) tacche.push(due(v));
+  return tacche;
+}
+
+function disegnaAndamento(m) {
+  const serie = [["Teorico in leva", m.serieTeorica, "var(--blu)", null, m.teorico], ["Effettivo", m.serieEffettiva, "var(--arancio)", "2 5", m.effettivo]];
+  $("legenda").replaceChildren(...serie.map(([nome, , colore, , totale]) =>
+    crea("span", {}, crea("i", {class: "quadrato", style: "background:" + colore}), nome + " " + euro(totale, totale !== 0))));
+  const punti = serie.flatMap(s => s[1]);
+  if (!punti.length) return $("andamento").replaceChildren(crea("div", {class: "vuoto"}, "Nessuna operazione chiusa in questo periodo."));
+  const L = 380, A = 170, sx = 44, dx = 372, su = 16, giu = 140;
+  let inizio = Math.min(...punti.map(p => p.quando)), fine = Math.max(...punti.map(p => p.quando));
+  const margine = Math.max((fine - inizio) * 0.12, 20 * 60e3); inizio -= margine; fine += margine * 0.25;
+  const tacche = scala(Math.min(0, ...punti.map(p => p.valore)), Math.max(0, ...punti.map(p => p.valore)));
+  const x = t => sx + (t - inizio) / (fine - inizio) * (dx - sx), y = v => giu - (v - tacche[0]) / (tacche[tacche.length - 1] - tacche[0]) * (giu - su);
+  const unGiorno = giorno(inizio + margine) === giorno(fine);
+  const svg = crea("svg", {viewBox: "0 0 " + L + " " + A, width: "100%", role: "img",
+    "aria-label": "Profitto cumulato nel periodo. " + serie.map(s => s[0] + ": " + euro(s[4], true)).join(". ")});
+  for (const v of tacche) {
+    svg.append(crea("line", {x1: sx, x2: dx, y1: y(v), y2: y(v), stroke: v === 0 ? "var(--asse)" : "var(--griglia)", "stroke-width": 1}),
+               crea("text", {x: sx - 6, y: y(v) + 4, "text-anchor": "end"}, Math.round(v) + " €"));
+  }
+  const etichette = new Set();
+  for (const [, valori, colore, tratto] of serie) {
+    if (!valori.length) { svg.append(crea("line", {x1: sx, x2: dx, y1: y(0), y2: y(0), stroke: colore, "stroke-width": 2.5, "stroke-dasharray": tratto || "0", "stroke-linecap": "round"})); continue; }
+    let linea = x(inizio) + "," + y(0), prima = 0;
+    for (const p of valori) { linea += " " + x(p.quando) + "," + y(prima) + " " + x(p.quando) + "," + y(p.valore); prima = p.valore; etichette.add(p.quando); }
+    linea += " " + dx + "," + y(prima);
+    svg.append(crea("polyline", {points: linea, fill: "none", stroke: colore, "stroke-width": 2.5, "stroke-linejoin": "round", "stroke-dasharray": tratto}));
+    for (const p of valori) svg.append(crea("circle", {cx: x(p.quando), cy: y(p.valore), r: 4.5, fill: colore, stroke: "var(--carta)", "stroke-width": 2}));
+  }
+  let ultimaX = -99;
+  for (const t of [...etichette].sort((a, b) => a - b)) {   // un'etichetta per punto, saltando quelle che si toccano
+    if (x(t) - ultimaX < 38) continue;
+    ultimaX = x(t);
+    svg.append(crea("text", {x: x(t), y: 158, "text-anchor": "middle"}, unGiorno ? ora(t) : data(t)));
+  }
+  $("andamento").replaceChildren(svg);
+}
+
+function rigaPartita(voce) {
+  const p = voce.partita, r = voce.risultato;
+  const punteggio = r && r.gol_casa !== null ? " " + r.gol_casa + "-" + r.gol_ospite + " " : " - ";
+  const quanti = voce.avvisi ? voce.avvisi + (voce.avvisi === 1 ? " avviso" : " avvisi") : "";
+  const corpo = crea("div", {class: "dettaglio"}, crea("div", {class: "vuoto"}, "Carico…"));
+  const scheda = crea("details", {class: "partita"},
+    crea("summary", {}, crea("span", {class: "ora"}, ora(p.inizio)),
+         crea("span", {class: "chi"}, p.casa + punteggio + p.ospite, crea("small", {}, stato(r) + " · " + favorita(p))),
+         crea("span", {class: "quanti"}, quanti), crea("span", {class: "freccia", "aria-hidden": "true"}, "›")), corpo);
+  scheda.addEventListener("toggle", () => { if (scheda.open && !scheda.dataset.letta) { scheda.dataset.letta = "1"; dettaglio(p, corpo, scheda); } });
+  return scheda;
+}
+
+function disegnaPartite(m) {
+  if (!m.partite.length) return $("partite").replaceChildren(crea("div", {class: "scheda vuoto"}, "Nessuna partita seguita in questo periodo."));
+  const giorni = new Map();
+  for (const voce of m.partite) { const g = giorno(voce.partita.inizio); giorni.set(g, [...(giorni.get(g) || []), voce]); }
+  const pezzi = [];
+  for (const [g, voci] of giorni) {
+    if (giorni.size > 1) pezzi.push(crea("div", {class: "giorno"}, new Date(g + "T12:00").toLocaleDateString("it-IT", {weekday: "long", day: "numeric", month: "long"})));
+    const vive = voci.filter(v => v.avvisi || v.operazioni), mute = voci.filter(v => !v.avvisi && !v.operazioni);
+    pezzi.push(crea("div", {class: "scheda"}, vive.map(rigaPartita),
+      mute.length ? crea("details", {class: "altre partita"},
+        crea("summary", {}, (vive.length ? "Altre " : "") + mute.length + (mute.length === 1 ? " partita" : " partite") + " senza avvisi né operazioni"),
+        mute.map(rigaPartita)) : null));
+  }
+  $("partite").replaceChildren(...pezzi);
+}
+
+function graficoQuota(punti) {
+  const L = 380, A = 120, sx = 44, dx = 372, su = 12, giu = 96;
+  const valori = punti.map(p => p[1]), basso = Math.min(...valori, QUOTA_MASSIMA) / 1.15, alto = Math.max(...valori, QUOTA_MASSIMA) * 1.15;
+  const x = t => sx + t / 105 * (dx - sx), y = v => giu - (Math.log(v) - Math.log(basso)) / (Math.log(alto) - Math.log(basso)) * (giu - su);
+  const svg = crea("svg", {viewBox: "0 0 " + L + " " + A, width: "100%", role: "img",
+    "aria-label": "Quota a cui si banca, minuto per minuto: da " + numero(valori[0]) + " a " + numero(valori[valori.length - 1])
+                  + ", minima " + numero(Math.min(...valori)) + ", massima " + numero(Math.max(...valori)) + ". Limite degli avvisi " + QUOTA_MASSIMA + "."});
+  svg.append(crea("line", {x1: sx, x2: dx, y1: giu, y2: giu, stroke: "var(--asse)"}),
+             crea("line", {x1: sx, x2: dx, y1: y(QUOTA_MASSIMA), y2: y(QUOTA_MASSIMA), stroke: "var(--secondo)", "stroke-width": 1.5, "stroke-dasharray": "6 4"}),
+             crea("text", {x: dx, y: y(QUOTA_MASSIMA) - 4, "text-anchor": "end"}, "limite " + QUOTA_MASSIMA));
+  for (const v of [Math.min(...valori), Math.max(...valori)]) svg.append(crea("text", {x: sx - 6, y: y(v) + 4, "text-anchor": "end"}, numero(v)));
+  for (const [t, nome] of [[0, "0'"], [47.5, "intervallo"], [95, "90'"]]) svg.append(crea("text", {x: x(t), y: 112, "text-anchor": "middle"}, nome));
+  svg.append(crea("polyline", {points: punti.map(p => x(p[0]) + "," + y(p[1])).join(" "), fill: "none", stroke: "var(--blu)", "stroke-width": 2, "stroke-linejoin": "round"}));
+  return svg;
+}
+
+async function dettaglio(p, corpo, scheda) {
+  try {
+    const [letture, avvisi] = await Promise.all([
+      leggi("trading_quote", "select=rilevata_at,stato,minuto,recupero,gol_casa,gol_ospite,quote,statistiche&partita_id=eq." + p.id + "&order=rilevata_at.asc&limit=" + RIGHE_MASSIME),
+      leggi("trading_avvisi", "select=tipo,strategia,bancato,inviato_at,minuto,gol_casa,gol_ospite,testo,risposta&partita_id=eq." + p.id + "&tipo=in.(da_guardare,osservazione,evento,gestione)&order=inviato_at.asc")]);
+    const pezzi = [];
+    const ultima = [...letture].reverse().find(r => r.statistiche && r.statistiche.casa && Object.keys(r.statistiche.casa).length);
+    if (ultima) {
+      const s = ultima.statistiche, riga = (nome, chiave) => crea("tr", {}, crea("td", {}, nome), crea("td", {}, (s.casa[chiave] ?? "–") + " - " + ((s.ospite || {})[chiave] ?? "–")));
+      pezzi.push(crea("h3", {}, "Statistiche (" + p.casa + " - " + p.ospite + ")"),
+                 crea("table", {}, riga("Tiri", "Total Shots"), riga("Tiri in porta", "Shots on Goal"), riga("Angoli", "Corner Kicks"), riga("Possesso palla", "Ball Possession")));
+    }
+    const voci = [...new Set([...dati.operazioni.filter(o => o.partita_id === p.id).map(o => o.bancato),
+                              ...avvisi.filter(a => a.tipo === "da_guardare").map(a => a.bancato)])].filter(Boolean);
+    for (const voce of voci) {
+      const punti = serieQuota(letture, voce);
+      if (punti.length > 1) pezzi.push(crea("h3", {}, "Quota per bancare " + bancato(voce)), graficoQuota(punti));
+    }
+    if (avvisi.length) {
+      pezzi.push(crea("h3", {}, "Messaggi"));
+      for (const a of avvisi) {
+        const righe = String(a.testo || "").split("\n").map(t => t.replace(/[\u{1F1E6}-\u{1F1FF}]/gu, "").trim()).filter(Boolean);
+        pezzi.push(crea("div", {class: "avviso"}, crea("small", {}, ora(a.inviato_at) + (a.minuto !== null ? " · " + a.minuto + "'" : "")
+                   + (a.tipo === "da_guardare" ? " · risposta: " + (RISPOSTE[a.risposta] || "nessuna") : "")), crea("div", {}, righe[0] || a.tipo)));
+      }
+    }
+    corpo.replaceChildren(...(pezzi.length ? pezzi : [crea("div", {class: "vuoto"}, "Nessun dato raccolto per questa partita.")]));
+  } catch (e) {
+    delete scheda.dataset.letta;
+    corpo.replaceChildren(crea("div", {class: "vuoto"}, e.codice === 401 ? "Accesso scaduto: ricarica la pagina." : "Non riesco a leggere i dati. Chiudi e riapri la partita per riprovare."));
+  }
+}
+
+function disegna() {
+  if (!dati) return;
+  const m = modello(dati, periodo, Date.now());
+  $("periodi").replaceChildren(...PERIODI.map(([codice, nome]) => {
+    const b = crea("button", {type: "button", "aria-pressed": String(codice === periodo)}, nome);
+    b.addEventListener("click", () => { periodo = codice; disegna(); });
+    return b;
+  }));
+  $("partenza").textContent = euro(CASSA_INIZIALE);
+  disegnaNumeri(m); disegnaSchede(m); disegnaAndamento(m); disegnaPartite(m);
+  $("piede").textContent = "Sola lettura: le operazioni si registrano su Telegram. Dati letti alle " + ora(letto) + "."
+    + (m.troppeRighe.length ? " Attenzione: lo storico è più lungo di quanto la pagina legge in una volta (" + m.troppeRighe.join(", ") + ")." : "");
+}
+
+function mostra(quale) { $("accesso").hidden = quale !== "accesso"; $("pagina").hidden = quale !== "pagina"; }
+function avvisa(testo) { $("errore").hidden = !testo; $("errore").textContent = testo || ""; }
+
+async function aggiorna() {
+  try {
+    const nuovi = await caricaTutto(Date.now());
+    dati = nuovi; letto = Date.now(); avvisa(""); mostra("pagina"); disegna();
+  } catch (e) {
+    if (e.codice === 401 && !await entrato()) return mostra("accesso");
+    mostra("pagina");
+    avvisa(e.codice === 401 ? "Accesso scaduto: tocca «Aggiorna» per riprovare." : "Non riesco a leggere i dati" + (dati ? ": vedi quelli delle " + ora(letto) + "." : ". Controlla la connessione e tocca «Aggiorna»."));
+  }
+}
+
+async function avvia() {
+  $("accesso").addEventListener("submit", async evento => {
+    evento.preventDefault();
+    $("avviso-accesso").textContent = "";
+    try {
+      await chiedi("token?grant_type=password", {email: $("email").value.trim(), password: $("password").value});
+      $("password").value = "";
+      await aggiorna();
+    } catch (e) {
+      $("avviso-accesso").textContent = e.codice === 400 ? "Email o password non corrette." : e.codice ? "Accesso non riuscito (errore " + e.codice + ")." : "Non riesco a collegarmi. Controlla la connessione.";
+    }
+  });
+  $("aggiorna").addEventListener("click", aggiorna);
+  $("esci").addEventListener("click", () => {
+    if (sessione) fetch(INDIRIZZO + "/auth/v1/logout", {method: "POST", headers: {apikey: CHIAVE_PUBBLICA, Authorization: "Bearer " + sessione.accesso}}).catch(() => {});
+    ricorda(null); dati = null; mostra("accesso");
+  });
+  setInterval(() => { if (dati && !document.hidden && !document.querySelector("#pagina details[open]")) aggiorna(); }, 60e3);
+  if (await entrato()) await aggiorna(); else mostra("accesso");
+}
+document.addEventListener("DOMContentLoaded", avvia);
+</script>
+</body>
+</html>
