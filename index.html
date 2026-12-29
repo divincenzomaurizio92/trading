@@ -413,39 +413,48 @@ function scala(minimo, massimo) {   // quattro tacche tonde che contengono i val
 }
 
 function disegnaAndamento(m) {
+  // Un passo per ogni operazione chiusa, in ordine di chiusura, e non il tempo (Maurizio, 29/12/2026): con le ore
+  // si vedevano lunghe strisce ferme quando non si gioca e tanti puntini attaccati nelle ore piene di partite.
   const serie = [["Simulazione", m.serieTeorica, "var(--blu)", null, m.teorico], ["Operazioni vere", m.serieEffettiva, "var(--arancio)", "2 5", m.effettivo]];
   $("legenda").replaceChildren(...serie.map(([nome, , colore, , totale]) =>
     crea("span", {}, crea("i", {class: "quadrato", style: "background:" + colore}), nome + " " + euro(totale, totale !== 0))));
-  const punti = serie.flatMap(s => s[1]);
+  const punti = serie.flatMap((s, quale) => s[1].map(p => ({...p, quale}))).sort((a, b) => a.quando - b.quando || a.quale - b.quale);
   if (!punti.length) return $("andamento").replaceChildren(crea("div", {class: "vuoto"}, "Nessuna operazione chiusa in questo periodo."));
-  const L = 380, A = 170, sx = 44, dx = 372, su = 16, giu = 140;
-  let inizio = Math.min(...punti.map(p => p.quando)), fine = Math.max(...punti.map(p => p.quando));
-  const margine = Math.max((fine - inizio) * 0.12, 20 * 60e3); inizio -= margine; fine += margine * 0.25;
+  punti.forEach((p, i) => p.passo = i + 1);
+  const N = punti.length, L = 380, A = 170, sx = 44, dx = 368, su = 20, giu = 140;
   const tacche = scala(Math.min(0, ...punti.map(p => p.valore)), Math.max(0, ...punti.map(p => p.valore)));
-  const x = t => sx + (t - inizio) / (fine - inizio) * (dx - sx), y = v => giu - (v - tacche[0]) / (tacche[tacche.length - 1] - tacche[0]) * (giu - su);
-  const unGiorno = giorno(inizio + margine) === giorno(fine);
+  const x = passo => sx + passo / N * (dx - sx), y = v => giu - (v - tacche[0]) / (tacche[tacche.length - 1] - tacche[0]) * (giu - su);
   const svg = crea("svg", {viewBox: "0 0 " + L + " " + A, width: "100%", role: "img",
-    "aria-label": "Profitto cumulato nel periodo. " + serie.map(s => s[0] + ": " + euro(s[4], true)).join(". ")});
+    "aria-label": "Profitto cumulato, un passo per ogni operazione chiusa. " + serie.map(s => s[0] + ": " + euro(s[4], true)).join(". ")});
   for (const v of tacche) {
     svg.append(crea("line", {x1: sx, x2: dx, y1: y(v), y2: y(v), stroke: v === 0 ? "var(--asse)" : "var(--griglia)", "stroke-width": 1}),
                crea("text", {x: sx - 6, y: y(v) + 4, "text-anchor": "end"}, Math.round(v) + " €"));
   }
-  const etichette = new Set();
-  for (const [, valori, colore, tratto] of serie) {
-    if (!valori.length) { svg.append(crea("line", {x1: sx, x2: dx, y1: y(0), y2: y(0), stroke: colore, "stroke-width": 2.5, "stroke-dasharray": tratto || "0", "stroke-linecap": "round"})); continue; }
-    let linea = x(inizio) + "," + y(0), prima = 0;
-    for (const p of valori) { linea += " " + x(p.quando) + "," + y(prima) + " " + x(p.quando) + "," + y(p.valore); prima = p.valore; etichette.add(p.quando); }
+  // con più giorni: una riga sottile dove comincia ogni giorno, con la data in alto
+  const giorni = punti.filter((p, i) => i === 0 || giorno(p.quando) !== giorno(punti[i - 1].quando));
+  let ultimaX = -99;
+  for (const p of giorni.length > 1 ? giorni : []) {
+    const qui = x(p.passo - 0.5);
+    if (p.passo > 1) svg.append(crea("line", {x1: qui, x2: qui, y1: su - 6, y2: giu, stroke: "var(--asse)", "stroke-width": 1, "stroke-dasharray": "2 3"}));
+    if (qui - ultimaX < 34) continue;   // i giorni con poche operazioni stanno stretti: la data si salta, la riga resta
+    ultimaX = qui;
+    svg.append(crea("text", {x: qui + 3, y: 10, "text-anchor": "start"}, data(p.quando)));
+  }
+  serie.forEach(([, , colore, tratto], quale) => {
+    const valori = punti.filter(p => p.quale === quale);
+    if (!valori.length) return svg.append(crea("line", {x1: sx, x2: dx, y1: y(0), y2: y(0), stroke: colore, "stroke-width": 2.5, "stroke-dasharray": tratto || "0", "stroke-linecap": "round"}));
+    let linea = x(0) + "," + y(0), prima = 0;
+    for (const p of valori) { linea += " " + x(p.passo) + "," + y(prima) + " " + x(p.passo) + "," + y(p.valore); prima = p.valore; }
     linea += " " + dx + "," + y(prima);
     svg.append(crea("polyline", {points: linea, fill: "none", stroke: colore, "stroke-width": 2.5, "stroke-linejoin": "round", "stroke-dasharray": tratto}));
-    for (const p of valori) svg.append(crea("circle", {cx: x(p.quando), cy: y(p.valore), r: 4.5, fill: colore, stroke: "var(--carta)", "stroke-width": 2}));
-  }
-  let ultimaX = -99;
-  for (const t of [...etichette].sort((a, b) => a - b)) {   // un'etichetta per punto, saltando quelle che si toccano
-    if (x(t) - ultimaX < 38) continue;
-    ultimaX = x(t);
-    svg.append(crea("text", {x: x(t), y: 158, "text-anchor": "middle"}, unGiorno ? ora(t) : data(t)));
-  }
-  $("andamento").replaceChildren(svg);
+    if (N > 40) return;   // con tante operazioni i pallini si toccano: basta la linea
+    for (const p of valori) svg.append(crea("circle", {cx: x(p.passo), cy: y(p.valore), r: N > 20 ? 3.5 : 4.5, fill: colore, stroke: "var(--carta)", "stroke-width": 2}));
+  });
+  // sotto, il numero dell'operazione: tutte se sono poche, altrimenti a passi tondi
+  const ogni = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].find(s => N / s <= 12) || 1000;
+  for (let n = 1; n <= N; n++) if (n % ogni === 0) svg.append(crea("text", {x: x(n), y: 158, "text-anchor": "middle"}, String(n)));
+  $("andamento").replaceChildren(svg, crea("p", {class: "nota", style: "margin:4px 0 0"},
+    "Ogni " + (N > 40 ? "gradino" : "punto") + " è un'operazione chiusa, in ordine di chiusura" + (giorni.length > 1 ? "; le righe tratteggiate separano i giorni." : ".")));
 }
 
 function rigaPartita(voce) {
