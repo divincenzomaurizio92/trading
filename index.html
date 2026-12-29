@@ -40,6 +40,8 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 .modo .t{font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px}.modo .d{font-size:12px;color:var(--secondo);margin-bottom:9px}
 .modo .e{font-size:12px;color:var(--tenue)}.modo .v{font-size:23px;font-weight:600;font-variant-numeric:tabular-nums;margin-bottom:7px}
 .modo .p{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}.modo .s{font-size:12px;color:var(--secondo)}
+.modo .tre{margin-top:9px;padding-top:7px;border-top:1px solid var(--riga);font-size:12px}.modo .tre div{display:flex;justify-content:space-between;gap:6px;padding:1px 0}
+.modo .tre span{color:var(--secondo)}.modo .tre b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .numero.largo{grid-column:1/-1;padding:10px 12px}.numero.largo .v{font-size:15px;margin:0 0 1px}
 .scheda{margin-bottom:10px;overflow:hidden}
 .scheda .su{padding:10px 12px 4px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}.scheda .su b{font-size:15px;font-weight:600}.scheda .su span{font-size:12px;color:var(--secondo);white-space:nowrap}
@@ -95,6 +97,7 @@ form .avviso-accesso{min-height:20px;margin-top:10px;font-size:13px;color:var(--
     <div id="errore" class="errore" hidden aria-live="polite"></div>
     <div class="periodi" id="periodi"></div>
     <div class="numeri" id="numeri"></div>
+    <p class="nota" style="margin-top:8px">Quota media: quella d'ingresso. Tempo a mercato: minuti di gioco in media, senza intervallo. Capitale insieme: il massimo impegnato nello stesso momento.</p>
     <h2>Operazione per operazione</h2>
     <p class="nota">A sinistra la simulazione, a destra quello che hai fatto tu. Tutte e due in leva, partendo da <span id="partenza"></span>.</p>
     <div id="schede"></div>
@@ -209,8 +212,27 @@ function modello(dati, periodo, adesso) {
     return [...righe].sort((a, b) => Date.parse(quando(a)) - Date.parse(quando(b)))
       .map(x => ({quando: Date.parse(quando(x)), valore: totale = due(totale + valore(x))}));
   };
+  // quota media d'ingresso, tempo medio a mercato e capitale impegnato insieme, sulle operazioni entrate nel periodo (29/12/2026)
+  const media = valori => valori.length ? valori.reduce((t, x) => t + x, 0) / valori.length : null;
+  const insieme = tratti => {   // [inizio, fine, euro]: il massimo impegnato nello stesso momento, intervallo compreso
+    const passi = tratti.flatMap(([da, a, soldi]) => [[da, soldi], [Math.max(a, da), -soldi]]).sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+    let ora = 0, massimo = 0;
+    for (const passo of passi) { ora += passo[1]; massimo = Math.max(massimo, ora); }
+    return tratti.length ? due(massimo) : null;
+  };
+  const c = v => v !== null && v !== undefined;
+  const simNel = simulate.filter(o => nelPeriodo(o.created_at, periodo, adesso));
+  const vereOp = dati.vere.filter(v => v.tipo !== "correzione" && nelPeriodo(v.aperta_at || v.created_at, periodo, adesso));
+  const datiSim = {
+    quota: media(simNel.map(o => Number(o.quota_ingresso)).filter(q => q > 1)),
+    tempo: media(simNel.filter(o => o.chiusa_at).map(o => c(o.minuti_gioco) ? Number(o.minuti_gioco) : o.minuto_uscita - o.minuto_ingresso).filter(Number.isFinite)),
+    insieme: insieme(simNel.map(o => [Date.parse(o.created_at), o.chiusa_at ? Date.parse(o.chiusa_at) : adesso, leva.get(o.id).cassa]))};
+  const datiVere = {
+    quota: media(vereOp.map(v => Number(v.quota)).filter(q => q > 1)),
+    tempo: media(vereOp.filter(v => c(v.minuti_gioco)).map(v => Number(v.minuti_gioco))),
+    insieme: insieme(vereOp.map(v => [Date.parse(v.aperta_at || v.created_at), Date.parse(v.uscita_at || v.chiusa_at) || adesso, Number(v.responsabilita) || Number(v.cassa_prima) || 0]))};
   return {
-    schede,
+    schede, datiSim, datiVere,
     cassaVera: ultima ? Number(ultima.cassa_dopo) : CASSA_INIZIALE, vereInTutto: dati.vere.length,
     cassaTeorica: due(CASSA_INIZIALE + somma(teoriche, o => leva.get(o.id).profitto)),
     teorico: somma(nel, o => leva.get(o.id).profitto), teoriche: nel.length, teoricheVinte: nel.filter(o => leva.get(o.id).profitto > 0).length,
@@ -293,7 +315,7 @@ async function caricaTutto(adesso) {
   const tabelle = {
     partite: ["trading_partite", "select=id,fixture_id,campionato,inizio,casa,ospite,quote_1x2,lato_favorita,favorita_al_limite&order=inizio.desc"],
     risultati: ["trading_risultati", "select=partita_id,stato,gol_casa,gol_ospite"],
-    operazioni: ["trading_operazioni", "select=id,partita_id,tipo,operazione,bancato,minuto_ingresso,quota_ingresso,responsabilita,minuto_uscita,quota_uscita,motivo_uscita,profitto,created_at,chiusa_at,ingresso&order=created_at.desc"],
+    operazioni: ["trading_operazioni", "select=id,partita_id,tipo,operazione,bancato,minuto_ingresso,quota_ingresso,responsabilita,minuto_uscita,quota_uscita,motivo_uscita,profitto,created_at,chiusa_at,ingresso,minuti_gioco&order=created_at.desc"],
     vere: ["trading_operazioni_vere", "select=*&order=created_at.desc"],
     avvisi: ["trading_avvisi", "select=id,partita_id,tipo,strategia,bancato,inviato_at,minuto,gol_casa,gol_ospite,risposta,codice:dati->>codice&tipo=eq.da_guardare&order=inviato_at.desc"],
   };
@@ -326,17 +348,21 @@ let periodo = "oggi", dati = null, letto = null;
 function disegnaNumeri(m) {
   const colore = v => v > 0 ? " bene" : v < 0 ? " male" : "";
   const quando = {oggi: "oggi", ieri: "ieri", "7": "in 7 giorni", mese: "nel mese", tutto: "in tutto"}[periodo];
-  const modo = (classe, titolo, cosa, cassa, guadagno, sotto) => crea("div", {class: "modo " + classe},
+  const riga = (nome, valore) => crea("div", {}, crea("span", {}, nome), crea("b", {}, valore === null ? "—" : valore));
+  const modo = (classe, titolo, cosa, cassa, guadagno, sotto, d) => crea("div", {class: "modo " + classe},
     crea("div", {class: "t"}, crea("i", {class: "pallino"}), titolo), crea("div", {class: "d"}, cosa),
     crea("div", {class: "e"}, "Cassa adesso"), crea("div", {class: "v"}, euro(cassa)),
-    crea("div", {class: "p" + colore(guadagno)}, euro(guadagno, guadagno !== 0) + " " + quando), crea("div", {class: "s"}, sotto));
+    crea("div", {class: "p" + colore(guadagno)}, euro(guadagno, guadagno !== 0) + " " + quando), crea("div", {class: "s"}, sotto),
+    crea("div", {class: "tre"}, riga("Quota media", d.quota === null ? null : numero(d.quota)),
+         riga("Tempo a mercato", d.tempo === null ? null : Math.round(d.tempo) + "'"),
+         riga("Capitale insieme", d.insieme === null ? null : Math.round(d.insieme).toLocaleString("it-IT") + " €")));
   const a = m.avvisi;
   $("numeri").replaceChildren(
     modo("sim", "Simulazione", "senza denaro vero", m.cassaTeorica, m.teorico,
-         m.teoriche ? m.teoricheVinte + " su " + m.teoriche + " vinte" : "nessuna chiusa"),
+         m.teoriche ? m.teoricheVinte + " su " + m.teoriche + " vinte" : "nessuna chiusa", m.datiSim),
     modo("vera", "Operazioni vere", "registrate su Telegram", m.cassaVera, m.effettivo,
          m.effettive ? m.effettive + (m.effettive === 1 ? " operazione" : " operazioni")
-         : m.vereInTutto ? "nessuna operazione" : "nessuna finora: la cassa si muove quando registri un risultato"),
+         : m.vereInTutto ? "nessuna operazione" : "nessuna finora: la cassa si muove quando registri un risultato", m.datiVere),
     crea("div", {class: "numero largo"}, crea("div", {class: "v"}, a.tutti + (a.tutti === 1 ? " avviso" : " avvisi") + " «da guardare» " + quando),
          crea("div", {class: "s"}, "Entro " + a.entro + " · No " + a.no + " · Troppo tardi " + a.tardi + (a.senza ? " · senza risposta " + a.senza : ""))));
 }
@@ -361,11 +387,14 @@ function disegnaSchede(m) {
     const sinistra = !t ? [crea("div", {class: "n"}, "Nessuna"), crea("div", {class: "x"}, "nessuna simulazione su questa operazione")]
       : [crea("div", {class: "n" + (t.profitto > 0 ? " bene" : t.profitto < 0 ? " male" : "")}, t.profitto === null ? "Aperta" : euro(t.profitto, true)),
          crea("div", {class: "x"}, "entrata al " + s.minuto + "' a " + numero(s.quota)),
-         t.profitto === null ? null : crea("div", {class: "x"}, uscita(t.operazione)), crea("div", {class: "x"}, "su " + euro(t.cassa))];
+         t.profitto === null ? null : crea("div", {class: "x"}, uscita(t.operazione)),
+         crea("div", {class: "x"}, "su " + euro(t.cassa) + (t.operazione.minuti_gioco !== null && t.operazione.minuti_gioco !== undefined ? " · " + Math.round(t.operazione.minuti_gioco) + "' a mercato" : ""))];
     const destra = !v ? [crea("div", {class: "n fermo"}, "Non entrato"), crea("div", {class: "x"}, risposta(s.avviso))]
       : [crea("div", {class: "n" + (v.risultato > 0 ? " bene" : v.risultato < 0 ? " male" : "")}, v.risultato === null ? "Aperta" : euro(Number(v.risultato), true)),
          crea("div", {class: "x"}, (v.quota ? "entrato a " + numero(v.quota) : "quota non scritta") + (v.puntata ? " · puntata " + euro(Number(v.puntata)) : "")),
-         v.cassa_prima ? crea("div", {class: "x"}, "su " + euro(Number(v.cassa_prima))) : null];
+         v.minuto_uscita !== null && v.minuto_uscita !== undefined && v.risultato !== null
+           ? crea("div", {class: "x"}, "uscito al " + v.minuto_uscita + "'" + (v.quota_uscita ? " a " + numero(v.quota_uscita) : "")) : null,
+         v.cassa_prima ? crea("div", {class: "x"}, "su " + euro(Number(v.cassa_prima)) + (v.minuti_gioco !== null && v.minuti_gioco !== undefined ? " · " + Math.round(v.minuti_gioco) + "' a mercato" : "")) : null];
     return crea("div", {class: "scheda"},
       crea("div", {class: "su"}, crea("b", {}, titolo), crea("span", {}, (p ? p.campionato + " · " : "") + data(s.quando))),
       crea("div", {class: "cosa"}, crea("span", {class: "chip " + s.strategia}, NOMI[s.strategia] || s.strategia),
