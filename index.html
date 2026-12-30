@@ -63,6 +63,10 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 .quadrato{width:10px;height:10px;border-radius:2px;display:inline-block}
 svg text{font-size:11px;fill:var(--secondo);font-family:inherit}
 .giorno{font-size:12.5px;color:var(--secondo);margin:14px 0 6px}
+details.giornata{margin-top:8px}details.giornata>summary{display:flex;align-items:center;gap:8px;padding:10px 12px;cursor:pointer;list-style:none;background:var(--carta);border:1px solid var(--bordo);border-radius:12px;font-size:14px}
+details.giornata>summary::-webkit-details-marker{display:none}details.giornata[open]>summary{margin-bottom:8px}
+details.giornata>summary b{font-weight:600;flex:1;min-width:0}details.giornata>summary b::first-letter{text-transform:uppercase}
+details.giornata>summary small{color:var(--secondo);font-size:12.5px;white-space:nowrap}details.giornata>summary small.bene{color:var(--bene,#0a7a3d)}details.giornata>summary small.male{color:var(--male,#b42318)}
 details.partita{border-top:1px solid var(--riga)}details.partita:first-child{border-top:0}
 details.partita>summary{display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;list-style:none}
 details.partita>summary::-webkit-details-marker{display:none}
@@ -103,18 +107,18 @@ form .avviso-accesso{min-height:20px;margin-top:10px;font-size:13px;color:var(--
     <div class="periodi" id="periodi"></div>
     <div class="numeri" id="numeri"></div>
     <p class="nota" style="margin-top:8px">Quota media: quella d'ingresso. Tempo a mercato: minuti di gioco in media, senza intervallo. Capitale insieme: il massimo impegnato nello stesso momento. Gli errori tolti non contano.</p>
+    <h2>Andamento</h2>
+    <div class="legenda" id="legenda"></div>
+    <div class="riquadro" id="andamento"></div>
     <h2>Operazione per operazione</h2>
-    <p class="nota">A sinistra la simulazione dal vivo, a destra le tue operazioni reali. Tutte e due in leva, partendo da <span id="partenza"></span>.</p>
+    <p class="nota">Una giornata alla volta: tocca la data per aprirla o chiuderla. A sinistra la simulazione dal vivo, a destra le tue operazioni reali. Tutte e due in leva, partendo da <span id="partenza"></span>.</p>
     <div id="schede"></div>
     <div id="errori"></div>
     <h2>Storico con tutte le regole</h2>
     <p class="nota">Tutte le giornate rifatte con le regole in vigore oggi. Si rifà a ogni cambio di regola. È il riquadro in alto; la simulazione dal vivo resta nel confronto «Operazione per operazione».</p>
-    <div class="riquadro elenco" id="regole"></div>
-    <h2>Andamento</h2>
-    <div class="legenda" id="legenda"></div>
-    <div class="riquadro" id="andamento"></div>
+    <div id="regole"></div>
     <h2>Partite seguite</h2>
-    <p class="nota">Tocca una partita per statistiche, quota e avvisi.</p>
+    <p class="nota">Tocca una giornata per aprirla o chiuderla, e una partita per statistiche, quota e avvisi.</p>
     <div id="partite"></div>
     <p class="nota" id="piede" style="margin-top:14px"></p>
   </div>
@@ -270,6 +274,7 @@ function modello(dati, periodo, adesso) {
     avvisi: {tutti: avvisi.length, entro: conta("entro"), no: conta("no"), tardi: conta("troppo_tardi"), senza: conta(null)},
     serieTeorica: serie(nel, o => o.chiusa_at, o => leva.get(o.id).profitto),
     serieEffettiva: serie(vereNel, v => v.chiusa_at, v => Number(v.risultato)),
+    serieRegole: serie(chiuseRegole.filter(o => nelPeriodo(o.created_at, periodo, adesso)), o => o.chiusa_at, o => levaRegole.get(o.id).profitto),
     // il giorno più recente in cima; dentro il giorno dalla prima all'ultima partita (Maurizio, 29/12/2026)
     partite: dati.partite.filter(p => nelPeriodo(p.inizio, periodo, adesso))
       .sort((a, b) => giorno(b.inizio).localeCompare(giorno(a.inizio)) || Date.parse(a.inizio) - Date.parse(b.inizio) || a.casa.localeCompare(b.casa))
@@ -417,9 +422,35 @@ function perche(operazione, partita) {
               crea("ul", {}, (i.controlli || []).map(riga => crea("li", {}, riga))), campo ? crea("p", {class: "campo"}, campo) : null);
 }
 
+/** Le giornate che Maurizio ha aperto o chiuso a mano: restano così anche dopo «Aggiorna». */
+const scelte = new Map();
+/** Un gruppo per giorno, chiudibile (Maurizio, 30/12/2026): aperta solo la giornata più recente, così con un mese
+ *  di storico la pagina resta corta. voci: [[giorno «2026-12-29», elemento, euro o null]], già in ordine. */
+function giornate(sezione, voci, uno, tanti, dentro) {
+  const gruppi = new Map();
+  for (const [g, elemento, soldi] of voci) {
+    const gruppo = gruppi.get(g) || gruppi.set(g, {elementi: [], totale: null}).get(g);
+    gruppo.elementi.push(elemento);
+    if (soldi !== null && soldi !== undefined) gruppo.totale = due((gruppo.totale || 0) + soldi);
+  }
+  const recente = [...gruppi.keys()].sort().pop();
+  return [...gruppi].map(([g, gruppo]) => {
+    const chiave = sezione + g, n = gruppo.elementi.length;
+    const aperta = scelte.has(chiave) ? scelte.get(chiave) : g === recente;
+    const scheda = crea("details", {class: "giornata", open: aperta},
+      crea("summary", {}, crea("span", {class: "freccia", "aria-hidden": "true"}, "›"),
+           crea("b", {}, new Date(g + "T12:00").toLocaleDateString("it-IT", {weekday: "long", day: "numeric", month: "long"})),
+           crea("small", {}, n + " " + (n === 1 ? uno : tanti)),
+           gruppo.totale === null ? null : crea("small", {class: gruppo.totale > 0 ? "bene" : gruppo.totale < 0 ? "male" : ""}, euro(gruppo.totale, true))),
+      dentro ? dentro(gruppo.elementi) : gruppo.elementi);
+    scheda.firstChild.addEventListener("click", () => scelte.set(chiave, !scheda.open));   // solo il tocco di Maurizio
+    return scheda;
+  });
+}
+
 function disegnaSchede(m) {
   if (!m.schede.length) return $("schede").replaceChildren(crea("div", {class: "scheda vuoto"}, "Nessuna operazione in questo periodo."));
-  $("schede").replaceChildren(...m.schede.map(s => {
+  $("schede").replaceChildren(...giornate("schede", m.schede.map(s => {
     const p = s.partita, r = s.risultato;
     const titolo = p ? p.casa + (r && r.gol_casa !== null ? " " + r.gol_casa + "-" + r.gol_ospite + " " : " - ") + p.ospite : (s.nome || "Partita");
     const t = s.teorica, v = s.vera;
@@ -434,14 +465,14 @@ function disegnaSchede(m) {
          v.minuto_uscita !== null && v.minuto_uscita !== undefined && v.risultato !== null
            ? crea("div", {class: "x"}, "uscito al " + v.minuto_uscita + "'" + (v.quota_uscita ? " a " + numero(v.quota_uscita) : "")) : null,
          v.cassa_prima ? crea("div", {class: "x"}, "su " + euro(Number(v.cassa_prima)) + (v.minuti_gioco !== null && v.minuti_gioco !== undefined ? " · " + Math.round(v.minuti_gioco) + "' a mercato" : "")) : null];
-    return crea("div", {class: "scheda"},
+    return [giorno(s.quando), crea("div", {class: "scheda"},
       crea("div", {class: "su"}, crea("b", {}, titolo), crea("span", {}, (p ? p.campionato + " · " : "") + data(s.quando))),
       crea("div", {class: "cosa"}, crea("span", {class: "chip " + s.strategia}, NOMI[s.strategia] || s.strategia),
            "banca " + bancato(s.bancato) + (s.variante ? " (" + s.variante + ")" : "")),
       crea("div", {class: "due"}, crea("div", {}, crea("div", {class: "k sim"}, crea("i", {class: "pallino"}), "Simulazione"), sinistra), crea("div", {}, crea("div", {class: "k vera"}, crea("i", {class: "pallino"}), "Operazione reale"), destra)),
       t && t.operazione.segnalazione ? crea("div", {class: "segnale"}, crea("b", {}, "Segnalata. "), t.operazione.segnalazione) : null,
-      t ? perche(t.operazione, p) : null);
-  }));
+      t ? perche(t.operazione, p) : null), t ? t.profitto : null];
+  }), "operazione", "operazioni"));
 }
 
 const cosa = o => { const [strategia, variante] = STRATEGIE[o.operazione] || [o.operazione, ""];
@@ -462,11 +493,14 @@ function disegnaErrori(m) {
 /** Lo storico rifatto con tutte le regole in vigore: una riga per operazione, dalla prima all'ultima. */
 function disegnaRegole(m) {
   const r = m.regole.righe;
-  if (!r.length) return $("regole").replaceChildren(crea("div", {class: "vuoto"}, "Con le regole di oggi, nessuna operazione in questo periodo."));
-  $("regole").replaceChildren(...r.map(x => crea("div", {class: "voce"},
+  if (!r.length) return $("regole").replaceChildren(crea("div", {class: "riquadro vuoto"}, "Con le regole di oggi, nessuna operazione in questo periodo."));
+  // il giorno più recente in cima, come nelle altre sezioni; dentro il giorno dalla prima all'ultima
+  const perGiorno = [...r].sort((a, b) => giorno(b.o.created_at).localeCompare(giorno(a.o.created_at)));
+  $("regole").replaceChildren(...giornate("regole", perGiorno.map(x => [giorno(x.o.created_at), crea("div", {class: "voce"},
     crea("div", {}, crea("b", {}, chi(x.o, x.partita)), crea("small", {}, cosa(x.o) + " · entrata al " + x.o.minuto_ingresso + "' a " + numero(x.o.quota_ingresso)),
          crea("small", {}, x.confronto)),
-    crea("div", {class: "n" + (x.profitto > 0 ? " bene" : x.profitto < 0 ? " male" : "")}, x.profitto === null ? "aperta" : euro(x.profitto, true)))));
+    crea("div", {class: "n" + (x.profitto > 0 ? " bene" : x.profitto < 0 ? " male" : "")}, x.profitto === null ? "aperta" : euro(x.profitto, true))), x.profitto]),
+    "operazione", "operazioni", elementi => crea("div", {class: "riquadro elenco"}, elementi)));
 }
 
 function scala(minimo, massimo) {   // quattro tacche tonde che contengono i valori
@@ -480,7 +514,8 @@ function scala(minimo, massimo) {   // quattro tacche tonde che contengono i val
 function disegnaAndamento(m) {
   // Un passo per ogni operazione chiusa, in ordine di chiusura, e non il tempo (Maurizio, 29/12/2026): con le ore
   // si vedevano lunghe strisce ferme quando non si gioca e tanti puntini attaccati nelle ore piene di partite.
-  const serie = [["Simulazione", m.serieTeorica, "var(--blu)", null, m.teorico], ["Operazioni reali", m.serieEffettiva, "var(--arancio)", "2 5", m.effettivo]];
+  // Le stesse due casse dei riquadri in alto (30/12/2026): lo storico con tutte le regole e le operazioni reali.
+  const serie = [["Con tutte le regole", m.serieRegole, "var(--blu)", null, m.regole.guadagno], ["Operazioni reali", m.serieEffettiva, "var(--arancio)", "2 5", m.effettivo]];
   $("legenda").replaceChildren(...serie.map(([nome, , colore, , totale]) =>
     crea("span", {}, crea("i", {class: "quadrato", style: "background:" + colore}), nome + " " + euro(totale, totale !== 0))));
   const punti = serie.flatMap((s, quale) => s[1].map(p => ({...p, quale}))).sort((a, b) => a.quando - b.quando || a.quale - b.quale);
@@ -495,10 +530,10 @@ function disegnaAndamento(m) {
     svg.append(crea("line", {x1: sx, x2: dx, y1: y(v), y2: y(v), stroke: v === 0 ? "var(--asse)" : "var(--griglia)", "stroke-width": 1}),
                crea("text", {x: sx - 6, y: y(v) + 4, "text-anchor": "end"}, Math.round(v) + " €"));
   }
-  // con più giorni: una riga sottile dove comincia ogni giorno, con la data in alto
+  // il passare dei giorni: la data in alto dove comincia ogni giorno e, dal secondo, una riga tratteggiata
   const giorni = punti.filter((p, i) => i === 0 || giorno(p.quando) !== giorno(punti[i - 1].quando));
   let ultimaX = -99;
-  for (const p of giorni.length > 1 ? giorni : []) {
+  for (const p of giorni) {
     const qui = x(p.passo - 0.5);
     if (p.passo > 1) svg.append(crea("line", {x1: qui, x2: qui, y1: su - 6, y2: giu, stroke: "var(--asse)", "stroke-width": 1, "stroke-dasharray": "2 3"}));
     if (qui - ultimaX < 34) continue;   // i giorni con poche operazioni stanno stretti: la data si salta, la riga resta
@@ -537,18 +572,14 @@ function rigaPartita(voce) {
 
 function disegnaPartite(m) {
   if (!m.partite.length) return $("partite").replaceChildren(crea("div", {class: "scheda vuoto"}, "Nessuna partita seguita in questo periodo."));
-  const giorni = new Map();
-  for (const voce of m.partite) { const g = giorno(voce.partita.inizio); giorni.set(g, [...(giorni.get(g) || []), voce]); }
-  const pezzi = [];
-  for (const [g, voci] of giorni) {
-    if (giorni.size > 1) pezzi.push(crea("div", {class: "giorno"}, new Date(g + "T12:00").toLocaleDateString("it-IT", {weekday: "long", day: "numeric", month: "long"})));
+  const blocco = voci => {
     const vive = voci.filter(v => v.avvisi || v.operazioni), mute = voci.filter(v => !v.avvisi && !v.operazioni);
-    pezzi.push(crea("div", {class: "scheda"}, vive.map(rigaPartita),
+    return crea("div", {class: "scheda"}, vive.map(rigaPartita),
       mute.length ? crea("details", {class: "altre partita"},
         crea("summary", {}, (vive.length ? "Altre " : "") + mute.length + (mute.length === 1 ? " partita" : " partite") + " senza avvisi né operazioni"),
-        mute.map(rigaPartita)) : null));
-  }
-  $("partite").replaceChildren(...pezzi);
+        mute.map(rigaPartita)) : null);
+  };
+  $("partite").replaceChildren(...giornate("partite", m.partite.map(voce => [giorno(voce.partita.inizio), voce, null]), "partita", "partite", blocco));
 }
 
 function graficoQuota(punti) {
