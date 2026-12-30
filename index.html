@@ -104,11 +104,11 @@ form .avviso-accesso{min-height:20px;margin-top:10px;font-size:13px;color:var(--
     <div class="numeri" id="numeri"></div>
     <p class="nota" style="margin-top:8px">Quota media: quella d'ingresso. Tempo a mercato: minuti di gioco in media, senza intervallo. Capitale insieme: il massimo impegnato nello stesso momento. Gli errori tolti non contano.</p>
     <h2>Operazione per operazione</h2>
-    <p class="nota">A sinistra la simulazione, a destra quello che hai fatto tu. Tutte e due in leva, partendo da <span id="partenza"></span>.</p>
+    <p class="nota">A sinistra la simulazione dal vivo, a destra le tue operazioni reali. Tutte e due in leva, partendo da <span id="partenza"></span>.</p>
     <div id="schede"></div>
     <div id="errori"></div>
     <h2>Storico con tutte le regole</h2>
-    <p class="nota">Tutte le giornate rifatte con le regole in vigore oggi. Si rifà a ogni cambio di regola e non sostituisce la simulazione qui sopra.</p>
+    <p class="nota">Tutte le giornate rifatte con le regole in vigore oggi. Si rifà a ogni cambio di regola. È il riquadro in alto; la simulazione dal vivo resta nel confronto «Operazione per operazione».</p>
     <div class="riquadro elenco" id="regole"></div>
     <h2>Andamento</h2>
     <div class="legenda" id="legenda"></div>
@@ -249,14 +249,20 @@ function modello(dati, periodo, adesso) {
     quota: media(simNel.map(o => Number(o.quota_ingresso)).filter(q => q > 1)),
     tempo: media(simNel.filter(o => o.chiusa_at).map(o => c(o.minuti_gioco) ? Number(o.minuti_gioco) : o.minuto_uscita - o.minuto_ingresso).filter(Number.isFinite)),
     insieme: insieme(simNel.map(o => [Date.parse(o.created_at), o.chiusa_at ? Date.parse(o.chiusa_at) : adesso, leva.get(o.id).cassa]))};
+  const regNel = rifatte.filter(o => nelPeriodo(o.created_at, periodo, adesso));
+  const datiRegole = {   // gli stessi tre dati della simulazione, sullo storico rifatto con tutte le regole
+    quota: media(regNel.map(o => Number(o.quota_ingresso)).filter(q => q > 1)),
+    tempo: media(regNel.filter(o => o.chiusa_at).map(o => c(o.minuti_gioco) ? Number(o.minuti_gioco) : o.minuto_uscita - o.minuto_ingresso).filter(Number.isFinite)),
+    insieme: insieme(regNel.map(o => [Date.parse(o.created_at), o.chiusa_at ? Date.parse(o.chiusa_at) : adesso, levaRegole.get(o.id).cassa]))};
   const datiVere = {
     quota: media(vereOp.map(v => Number(v.quota)).filter(q => q > 1)),
     tempo: media(vereOp.filter(v => c(v.minuti_gioco)).map(v => Number(v.minuti_gioco))),
     insieme: insieme(vereOp.map(v => [Date.parse(v.aperta_at || v.created_at), Date.parse(v.uscita_at || v.chiusa_at) || adesso, Number(v.responsabilita) || Number(v.cassa_prima) || 0]))};
   return {
-    schede, datiSim, datiVere, errori,
+    schede, datiSim, datiVere, datiRegole, errori,
     regole: {righe: righeRegole, cassa: due(CASSA_INIZIALE + chiuseRegole.reduce((t, o) => t + levaRegole.get(o.id).profitto, 0)),
-             guadagno: due(righeRegole.reduce((t, r) => t + (r.profitto || 0), 0)), vinte: righeRegole.filter(r => r.profitto > 0).length},
+             guadagno: due(righeRegole.reduce((t, r) => t + (r.profitto || 0), 0)), vinte: righeRegole.filter(r => r.profitto > 0).length,
+             chiuse: righeRegole.filter(r => r.profitto !== null).length},
     cassaVera: ultima ? Number(ultima.cassa_dopo) : CASSA_INIZIALE, vereInTutto: dati.vere.length,
     cassaTeorica: due(CASSA_INIZIALE + somma(teoriche, o => leva.get(o.id).profitto)),
     teorico: somma(nel, o => leva.get(o.id).profitto), teoriche: nel.length, teoricheVinte: nel.filter(o => leva.get(o.id).profitto > 0).length,
@@ -384,14 +390,18 @@ function disegnaNumeri(m) {
          riga("Capitale insieme", d.insieme === null ? null : Math.round(d.insieme).toLocaleString("it-IT") + " €")));
   const a = m.avvisi;
   $("numeri").replaceChildren(
-    modo("sim", "Simulazione", "senza denaro vero", m.cassaTeorica, m.teorico,
-         (m.teoriche ? m.teoricheVinte + " su " + m.teoriche + " vinte" : "nessuna chiusa")
-           + (m.errori.length ? " · " + m.errori.length + (m.errori.length === 1 ? " errore tolto" : " errori tolti") : ""), m.datiSim),
-    modo("vera", "Operazioni vere", "registrate su Telegram", m.cassaVera, m.effettivo,
+    // In alto, accanto alle operazioni reali, lo storico con tutte le regole di oggi; la simulazione dal vivo
+    // sta nella riga sotto (Maurizio, 30/12/2026).
+    modo("sim", "Con tutte le regole", "simulazione rifatta con le regole di oggi", m.regole.cassa, m.regole.guadagno,
+         m.regole.chiuse ? m.regole.vinte + " su " + m.regole.chiuse + " vinte" : "nessuna chiusa", m.datiRegole),
+    modo("vera", "Operazioni reali", "registrate su Telegram", m.cassaVera, m.effettivo,
          m.effettive ? m.effettive + (m.effettive === 1 ? " operazione" : " operazioni")
          : m.vereInTutto ? "nessuna operazione" : "nessuna finora: la cassa si muove quando registri un risultato", m.datiVere),
-    crea("div", {class: "numero largo"}, crea("div", {class: "v"}, "Con tutte le regole di oggi: " + euro(m.regole.cassa)),
-         crea("div", {class: "s"}, euro(m.regole.guadagno, m.regole.guadagno !== 0) + " " + quando + " · " + m.regole.vinte + " su " + m.regole.righe.length + " vinte · storico rifatto, vedi sotto")),
+    crea("div", {class: "numero largo"}, crea("div", {class: "v"}, "Simulazione dal vivo: " + euro(m.cassaTeorica)),
+         crea("div", {class: "s"}, euro(m.teorico, m.teorico !== 0) + " " + quando + " · "
+           + (m.teoriche ? m.teoricheVinte + " su " + m.teoriche + " vinte" : "nessuna chiusa")
+           + (m.errori.length ? " · " + m.errori.length + (m.errori.length === 1 ? " errore tolto" : " errori tolti") : "")
+           + " · le entrate fatte al momento, con le regole di allora")),
     crea("div", {class: "numero largo"}, crea("div", {class: "v"}, a.tutti + (a.tutti === 1 ? " avviso" : " avvisi") + " «da seguire» " + quando),
          crea("div", {class: "s"}, "Entro " + a.entro + " · No " + a.no + " · Troppo tardi " + a.tardi + (a.senza ? " · senza risposta " + a.senza : ""))));
 }
@@ -428,7 +438,7 @@ function disegnaSchede(m) {
       crea("div", {class: "su"}, crea("b", {}, titolo), crea("span", {}, (p ? p.campionato + " · " : "") + data(s.quando))),
       crea("div", {class: "cosa"}, crea("span", {class: "chip " + s.strategia}, NOMI[s.strategia] || s.strategia),
            "banca " + bancato(s.bancato) + (s.variante ? " (" + s.variante + ")" : "")),
-      crea("div", {class: "due"}, crea("div", {}, crea("div", {class: "k sim"}, crea("i", {class: "pallino"}), "Simulazione"), sinistra), crea("div", {}, crea("div", {class: "k vera"}, crea("i", {class: "pallino"}), "Operazione vera"), destra)),
+      crea("div", {class: "due"}, crea("div", {}, crea("div", {class: "k sim"}, crea("i", {class: "pallino"}), "Simulazione"), sinistra), crea("div", {}, crea("div", {class: "k vera"}, crea("i", {class: "pallino"}), "Operazione reale"), destra)),
       t && t.operazione.segnalazione ? crea("div", {class: "segnale"}, crea("b", {}, "Segnalata. "), t.operazione.segnalazione) : null,
       t ? perche(t.operazione, p) : null);
   }));
@@ -470,7 +480,7 @@ function scala(minimo, massimo) {   // quattro tacche tonde che contengono i val
 function disegnaAndamento(m) {
   // Un passo per ogni operazione chiusa, in ordine di chiusura, e non il tempo (Maurizio, 29/12/2026): con le ore
   // si vedevano lunghe strisce ferme quando non si gioca e tanti puntini attaccati nelle ore piene di partite.
-  const serie = [["Simulazione", m.serieTeorica, "var(--blu)", null, m.teorico], ["Operazioni vere", m.serieEffettiva, "var(--arancio)", "2 5", m.effettivo]];
+  const serie = [["Simulazione", m.serieTeorica, "var(--blu)", null, m.teorico], ["Operazioni reali", m.serieEffettiva, "var(--arancio)", "2 5", m.effettivo]];
   $("legenda").replaceChildren(...serie.map(([nome, , colore, , totale]) =>
     crea("span", {}, crea("i", {class: "quadrato", style: "background:" + colore}), nome + " " + euro(totale, totale !== 0))));
   const punti = serie.flatMap((s, quale) => s[1].map(p => ({...p, quale}))).sort((a, b) => a.quando - b.quando || a.quale - b.quale);
