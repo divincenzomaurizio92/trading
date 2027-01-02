@@ -1,322 +1,334 @@
 <!DOCTYPE html>
-<html lang="it">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex">
 <title>Trading calcio</title>
-<!--
-  Pagina di sola lettura dello storico (decisa il 28/12/2026). Non scrive nulla e non piazza nulla.
-  Legge le tabelle trading_* di hub-dev dopo l'accesso con email e password dell'Hub: senza accesso
-  il database non restituisce niente (regole sulle tabelle). Qui dentro non ci sono dati né segreti:
-  la chiave sotto è quella pubblica del progetto, fatta per stare nelle pagine.
-  Le operazioni teoriche sono mostrate IN LEVA, con la stessa regola della cassa vera (Maurizio,
-  28/12/2026); il valore a responsabilità fissa resta nel database per l'analisi delle soglie.
--->
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://mpzfbcoluxsugwyuntnk.supabase.co; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
-:root{--pagina:#f4f4f2;--carta:#fff;--carta2:#fafaf8;--bordo:#e4e4e0;--riga:#ececea;--testo:#1a1a1a;--secondo:#666;--tenue:#8a8a86;
-  --bene:#0a7d1c;--male:#c62828;--blu:#257de0;--arancio:#f47230;--griglia:#e7e7e7;--asse:#c2c2c2;
-  --re-f:#ebe8fb;--re-t:#4a36b0;--go-f:#dcf3ec;--go-t:#0b6b55;--attivo-f:#1a1a1a;--attivo-t:#fff}
-@media (prefers-color-scheme:dark){:root{--pagina:#141414;--carta:#1f1f1f;--carta2:#262626;--bordo:#333;--riga:#303030;--testo:#efefef;--secondo:#a6a6a6;--tenue:#8a8a8a;
-  --bene:#3fc85a;--male:#f0706f;--blu:#338ced;--arancio:#e76624;--griglia:#303030;--asse:#474747;
-  --re-f:#2d2752;--re-t:#c9c1f5;--go-f:#0f3a30;--go-t:#8fe0c8;--attivo-f:#efefef;--attivo-t:#191919}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--pagina);color:var(--testo);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:15px;line-height:1.4}
-main{max-width:640px;margin:0 auto;padding:16px 14px 40px}
-h1{font-size:20px;font-weight:600;margin:0}h2{font-size:16px;font-weight:600;margin:24px 0 3px}
-.testa{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px}
-.nota{font-size:12.5px;color:var(--secondo);margin:0 0 10px}
-button{font:inherit;color:var(--secondo);background:var(--carta);border:1px solid var(--bordo);border-radius:8px;padding:6px 12px;cursor:pointer}
-button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--blu);outline-offset:2px}
-.periodi{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
-.periodi button[aria-pressed="true"]{background:var(--attivo-f);color:var(--attivo-t);border-color:var(--attivo-f)}
-.numeri{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.numero,.scheda,.riquadro{background:var(--carta);border:1px solid var(--bordo);border-radius:12px}
-.numero{padding:12px}.numero .e{font-size:12.5px;color:var(--secondo)}.numero .v{font-size:24px;font-weight:600;margin:2px 0;font-variant-numeric:tabular-nums}.numero .s{font-size:12px;color:var(--secondo)}
-.bene{color:var(--bene)}.male{color:var(--male)}
-.modo{background:var(--carta);border:1px solid var(--bordo);border-top:3px solid var(--tinta);border-radius:12px;padding:10px 12px 12px;min-width:0}
-.sim{--tinta:var(--blu)}.vera{--tinta:var(--arancio)}
-.pallino{width:8px;height:8px;border-radius:50%;background:var(--tinta);display:inline-block;flex:none}
-.modo .t{font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px}.modo .d{font-size:12px;color:var(--secondo);margin-bottom:9px}
-.modo .e{font-size:12px;color:var(--tenue)}.modo .v{font-size:23px;font-weight:600;font-variant-numeric:tabular-nums;margin-bottom:7px}
-.modo .p{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}.modo .s{font-size:12px;color:var(--secondo)}
-.modo .tre{margin-top:9px;padding-top:7px;border-top:1px solid var(--riga);font-size:12px}.modo .tre div{display:flex;justify-content:space-between;gap:6px;padding:1px 0}
-.modo .tre span{color:var(--secondo)}.modo .tre b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
-.numero.largo{grid-column:1/-1;padding:10px 12px}.numero.largo .v{font-size:15px;margin:0 0 1px}
-.scheda{margin-bottom:10px;overflow:hidden}
-.scheda .su{padding:10px 12px 4px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}.scheda .su b{font-size:15px;font-weight:600}.scheda .su span{font-size:12px;color:var(--secondo);white-space:nowrap}
-.scheda .cosa{padding:0 12px 10px;font-size:13.5px}
-.chip{font-size:12px;padding:2px 8px;border-radius:6px;font-weight:600;margin-right:6px;white-space:nowrap}
-.chip.risultato_esatto{background:var(--re-f);color:var(--re-t)}.chip.goleada{background:var(--go-f);color:var(--go-t)}
-.due{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--riga)}.due>div{padding:9px 12px;min-width:0}.due>div+div{border-left:1px solid var(--riga);background:var(--carta2)}
-.due .k{font-size:12px;font-weight:600;color:var(--secondo);display:flex;align-items:center;gap:6px;margin-bottom:2px}.due .n.fermo{color:var(--tenue);font-weight:500}.due .n{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}.due .x{font-size:12px;color:var(--secondo)}
-.perche{border-top:1px solid var(--riga);font-size:13px}.perche>summary{padding:9px 12px;cursor:pointer;color:var(--secondo)}
-.perche p{margin:0;padding:0 12px 8px}.perche ul{list-style:none;margin:0;padding:0 12px 8px}.perche li{padding:2px 0 2px 20px;position:relative}
-.perche li::before{content:"✓";position:absolute;left:0;color:var(--bene);font-weight:600}.perche .campo{color:var(--secondo)}
-.riquadro{padding:10px 8px 4px}
-.elenco{padding:0}.voce{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:9px 12px;border-top:1px solid var(--riga);font-size:13px}
-.voce:first-child{border-top:0}.voce b{font-weight:600}.voce small{display:block;color:var(--secondo);font-size:12px}.voce .n{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
-.voce .n small{font-weight:400}.voce .era{color:var(--tenue);text-decoration:line-through}
-.segnale{border-top:1px solid var(--riga);padding:8px 12px;font-size:12.5px;color:var(--secondo)}.segnale b{color:var(--testo);font-weight:600}
-.tre-casse{grid-column:1/-1}
-.legenda{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--secondo);margin-bottom:6px}.legenda span{display:flex;align-items:center;gap:5px}
-.quadrato{width:10px;height:10px;border-radius:2px;display:inline-block}
-svg text{font-size:11px;fill:var(--secondo);font-family:inherit}
-.giorno{font-size:12.5px;color:var(--secondo);margin:14px 0 6px}
-details.giornata{margin-top:8px}details.giornata>summary{display:flex;align-items:center;gap:8px;padding:10px 12px;cursor:pointer;list-style:none;background:var(--carta);border:1px solid var(--bordo);border-radius:12px;font-size:14px}
-details.giornata>summary::-webkit-details-marker{display:none}details.giornata[open]>summary{margin-bottom:8px}
-details.giornata>summary b{font-weight:600;flex:1;min-width:0}details.giornata>summary b::first-letter{text-transform:uppercase}
-details.giornata>summary small{color:var(--secondo);font-size:12.5px;white-space:nowrap}details.giornata>summary small.bene{color:var(--bene,#0a7a3d)}details.giornata>summary small.male{color:var(--male,#b42318)}
-details.partita{border-top:1px solid var(--riga)}details.partita:first-child{border-top:0}
-details.partita>summary{display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;list-style:none}
-details.partita>summary::-webkit-details-marker{display:none}
-summary .ora{width:40px;color:var(--secondo);font-size:12.5px}summary .chi{flex:1;min-width:0}summary .chi small{display:block;color:var(--secondo);font-size:12px}
-summary .quanti{font-size:12px;color:var(--secondo);white-space:nowrap}summary .freccia{color:var(--tenue);transition:transform .15s}details[open]>summary .freccia{transform:rotate(90deg)}
-.dettaglio{padding:2px 12px 12px;font-size:13px}.dettaglio table{width:100%;border-collapse:collapse;margin:6px 0 10px}.dettaglio td{padding:3px 0;border-top:1px solid var(--riga)}.dettaglio td+td{text-align:right;font-variant-numeric:tabular-nums}
-.dettaglio h3{font-size:13px;font-weight:600;margin:10px 0 2px}.avviso{padding:6px 0;border-top:1px solid var(--riga)}.avviso small{color:var(--secondo)}
-.altre>summary{padding:10px 12px;color:var(--secondo);cursor:pointer;font-size:13.5px}
-.errore{background:var(--carta);border:1px solid var(--male);color:var(--male);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:13.5px}
-.vuoto{color:var(--secondo);font-size:13.5px;padding:14px 12px}
-form{max-width:340px;margin:12vh auto 0;background:var(--carta);border:1px solid var(--bordo);border-radius:14px;padding:20px}
-form label{display:block;font-size:13px;color:var(--secondo);margin:12px 0 4px}
-form input{width:100%;font:inherit;padding:9px 10px;border:1px solid var(--bordo);border-radius:8px;background:var(--pagina);color:var(--testo)}
-form button{width:100%;margin-top:16px;background:var(--attivo-f);color:var(--attivo-t);border-color:var(--attivo-f);padding:10px}
-form .avviso-accesso{min-height:20px;margin-top:10px;font-size:13px;color:var(--male)}
-[hidden]{display:none!important}
-</style>
-</head>
-<body>
-<main>
-  <form id="accesso" hidden>
-    <h1>Trading calcio</h1>
-    <p class="nota" style="margin-top:6px">Entra con l'email e la password dell'Hub di prova.</p>
-    <label for="email">Email</label>
-    <input id="email" type="email" autocomplete="username" required>
-    <label for="password">Password</label>
-    <input id="password" type="password" autocomplete="current-password" required aria-describedby="avviso-accesso">
-    <button type="submit">Entra</button>
-    <div id="avviso-accesso" class="avviso-accesso" aria-live="polite"></div>
-  </form>
-
-  <div id="pagina" hidden>
-    <div class="testa">
-      <h1>Trading calcio</h1>
-      <span><button id="aggiorna" type="button">Aggiorna</button> <button id="esci" type="button">Esci</button></span>
-    </div>
-    <div id="errore" class="errore" hidden aria-live="polite"></div>
-    <div class="periodi" id="periodi"></div>
-    <div class="numeri" id="numeri"></div>
-    <p class="nota" style="margin-top:8px">Quota media: quella d'ingresso. Tempo a mercato: minuti di gioco in media, senza intervallo. Capitale insieme: il massimo impegnato nello stesso momento. Gli errori tolti non contano.</p>
-    <h2>Andamento</h2>
-    <div class="legenda" id="legenda"></div>
-    <div class="riquadro" id="andamento"></div>
-    <h2>Operazione per operazione</h2>
-    <p class="nota">Una giornata alla volta: tocca la data per aprirla o chiuderla. A sinistra la simulazione dal vivo, a destra le tue operazioni reali. Tutte e due in leva, partendo da <span id="partenza"></span>.</p>
-    <div id="schede"></div>
-    <div id="errori"></div>
-    <h2>Storico con tutte le regole</h2>
-    <p class="nota">Tutte le giornate rifatte con le regole in vigore oggi. Si rifà a ogni cambio di regola. È il riquadro in alto; la simulazione dal vivo resta nel confronto «Operazione per operazione».</p>
-    <div id="regole"></div>
-    <h2>Partite seguite</h2>
-    <p class="nota">Tocca una giornata per aprirla o chiuderla, e una partita per statistiche, quota e avvisi.</p>
-    <div id="partite"></div>
-    <p class="nota" id="piede" style="margin-top:14px"></p>
-  </div>
-</main>
-
+:root{color-scheme:light;--bg:#EEEDE9;--carta:#FBFAF8;--carta2:#F3F2EE;--ink:#262A2E;--sec:#5B6771;--riga:#DEDCD5;--pista:#E3E1DA;
+--ok:#0a7d1c;--ko:#c62828;--okf:#dcefdc;--kof:#f8e0de;--sim:#6a4ce2;--io:#d9560f;--casa:#3f83d8;--osp:#d9605f;--fermo:#e6e4dd;--gol:#1897b5;--golf:#d3ebf1;--ris:#dba400;--risf:#fbeeba;--banda:#262A2E;--rail:#262A2E}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#15181B;--carta:#1F2327;--carta2:#272C31;--ink:#ECEBE7;--sec:#A3ADB5;--riga:#343A40;--pista:#3A4147;
+--ok:#4bcf66;--ko:#f27d7b;--okf:#1d3a25;--kof:#452725;--sim:#9887ef;--io:#e9692a;--casa:#5b9fec;--osp:#e27271;--fermo:#2e3338;--gol:#35b0cd;--golf:#173c47;--ris:#d3a31c;--risf:#4a3d12;--banda:#1F2327;--rail:#101214}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#15181B;--carta:#1F2327;--carta2:#272C31;--ink:#ECEBE7;--sec:#A3ADB5;--riga:#343A40;--pista:#3A4147;
+--ok:#4bcf66;--ko:#f27d7b;--okf:#1d3a25;--kof:#452725;--sim:#9887ef;--io:#e9692a;--casa:#5b9fec;--osp:#e27271;--fermo:#2e3338;--gol:#35b0cd;--golf:#173c47;--ris:#d3a31c;--risf:#4a3d12;--banda:#1F2327;--rail:#101214}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "IBM Plex Sans",system-ui,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+button:focus-visible{outline:2px solid var(--sim);outline-offset:2px}
+h1,h2,h3{margin:0;font-weight:600;text-wrap:balance}h2{font-size:18px}h3{font-size:15px}
+svg{display:block;width:100%}svg text{font:12px "IBM Plex Sans",system-ui,sans-serif;fill:var(--sec)}
+.ok{color:var(--ok)}.ko{color:var(--ko)}.sec{color:var(--sec)}[hidden]{display:none!important}
+/* guscio */
+.app{display:grid;grid-template-columns:212px minmax(0,1fr);min-height:100vh}
+nav{position:sticky;top:0;height:100vh;background:var(--rail);color:#fff;padding:22px 12px;display:flex;flex-direction:column;gap:4px}
+nav .nome{font-size:19px;font-weight:600;padding:0 12px 20px}
+nav button{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 12px;border-radius:10px;color:#B9C1C8;font-weight:500}
+nav button:hover{color:#fff}nav button[aria-current=page]{background:#fff;color:#262A2E}
+nav svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav .vivo{margin-left:auto;font-size:13px;background:#e0443f;color:#fff;border-radius:9px;padding:1px 8px}
+nav .fondo{margin-top:auto;padding:12px;font-size:13px;color:#B9C1C8}
+main{padding:20px 28px 48px;max-width:1420px;width:100%}
+.cima{display:flex;align-items:center;gap:14px;margin-bottom:16px;flex-wrap:wrap}.cima h1{font-size:28px;line-height:1.1;display:flex;align-items:center;gap:10px;margin-right:auto}
+.q{flex:none;display:inline-grid;place-items:center;width:22px;height:22px;border:1.5px solid currentColor;border-radius:50%;color:var(--sec);font-size:13px;line-height:1;font-weight:600;position:relative;vertical-align:2px}
+.q::after{content:"";position:absolute;inset:-12px}
+.seg{display:flex;background:var(--carta);border:1px solid var(--riga);border-radius:11px;padding:3px}.seg button{min-height:36px;padding:0 13px;border-radius:8px;color:var(--sec);font-weight:500;white-space:nowrap;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.scorri{overflow-x:auto;scrollbar-width:none;max-width:100%}
+.card{background:var(--carta);border-radius:16px;padding:18px 20px}
+.tit{display:flex;align-items:center;gap:9px;margin-bottom:14px}.tit .dx{margin-left:auto;font-weight:600}
+h2:focus{outline:0}.chips{display:flex;gap:8px}.chips button,.togli{min-height:42px;padding:0 14px;border-radius:11px;border:1px solid var(--riga);background:var(--carta);color:var(--sec);font-weight:500;font-size:15px;white-space:nowrap}.chips [aria-pressed=true],.togli{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+/* panoramica */
+.banda{background:var(--banda);color:#fff;border-radius:20px;padding:24px 26px 14px;display:grid;grid-template-columns:270px minmax(0,1fr);gap:28px;--sec:#B3BCC3;--ok:#4bcf66;--ko:#f27d7b;--sim:#9887ef;--io:#e9692a}
+.cassa .n{font-size:14px;color:var(--sec);display:flex;align-items:center;gap:8px}.cassa .n i,.chi i{width:10px;height:10px;border-radius:3px;background:var(--t);flex:none}
+.cassa b{display:block;font-weight:600;font-size:44px;line-height:1.1;letter-spacing:-.02em;white-space:nowrap}.cassa.due b{font-size:28px}.cassa .d{font-weight:600}.cassa .d span{font-weight:400;color:var(--sec)}
+.cassa+.cassa{margin-top:20px;padding-top:18px;border-top:1px solid #ffffff24}
+.tre{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:16px 0}
+.strat+.strat{margin-top:16px;padding-top:16px;border-top:1px solid var(--riga)}.strat .su{display:flex;justify-content:space-between;align-items:baseline;font-weight:600}.strat .su .e{font-size:19px}
+.esiti{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 6px}.esiti button{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;font-size:12px;font-weight:600;background:color-mix(in srgb,var(--ok) 42%,var(--carta))}.esiti .p{background:var(--ko);color:var(--carta)}
+.pic{font-size:14px;color:var(--sec)}
+.risp{display:flex;gap:2px;height:16px;margin:2px 0 14px}.risp i{border-radius:4px}
+.leg{display:grid;gap:7px}.leg div{display:flex;align-items:center;gap:9px}.leg i{width:11px;height:11px;border-radius:3px;flex:none}.leg b{margin-left:auto;font-weight:600}
+.pil{display:inline-block;border-radius:7px;padding:1px 8px;font-size:13px;font-weight:600;white-space:nowrap;margin-right:4px;color:var(--ink)}.pil.gol{background:var(--golf);box-shadow:inset 4px 0 0 var(--gol);padding-left:11px}.pil.ris{background:var(--risf);box-shadow:inset 4px 0 0 var(--ris);padding-left:11px}.strat .pil,.tab+div .pil{font-size:15px;padding-block:3px}
+.pu-gol,.pu-ris{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px;background:var(--gol)}.pu-ris{background:var(--ris)}
+.stri{display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center;width:100%;margin-top:16px;padding:14px 20px}.stri b{font-weight:600}.bar{display:block;position:relative;height:12px;border-radius:6px;background:var(--pista)}.bar .fa{display:block;height:100%;border-radius:6px;background:var(--sim)}.bar>i{position:absolute;top:-4px;width:2px;height:20px;background:currentColor}
+.bb{align-items:center;--pista:#454c54;padding-bottom:22px}.bal{position:relative;display:flex;justify-content:space-between;font-size:13px;color:var(--sec);margin-top:10px}.bal b{color:#fff;font-weight:600;font-size:15px}.bal span:nth-child(2){position:absolute;transform:translateX(-50%);text-align:center}.bal span:last-child{text-align:right}.man{margin-top:14px}.man b{font-weight:600}
+.sca{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:16px 0}.sca .card{padding:14px 16px;font-size:15px}.sca h2{font-size:26px;margin-bottom:6px;color:var(--sec)}.sca .card>div{display:flex;justify-content:space-between;gap:6px;padding:3px 0;flex-wrap:wrap}.sca .card div span{color:var(--sec)}.sca b{font-weight:600}.sca .ora{outline:2px solid var(--sim)}.sca .ora h2{color:var(--sim)}
+.leg2{display:flex;gap:8px 18px;flex-wrap:wrap;align-items:center;margin-top:12px;font-size:14px}.leg2 b{margin-left:auto;font-weight:600;font-size:17px}
+.posti{margin-bottom:6px}.po5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.po5>*{border-radius:11px;padding:10px 12px;min-height:62px;font-size:14px;line-height:1.3}.po5>div{border:1.5px dashed var(--riga);color:var(--sec);display:grid;place-items:center}.po5 .gol{background:var(--golf);box-shadow:inset 4px 0 0 var(--gol)}.po5 .ris{background:var(--risf);box-shadow:inset 4px 0 0 var(--ris)}.po5 b{display:block;font-weight:600}
+.pre{display:grid;grid-template-columns:1fr auto 1fr;gap:3px 10px;margin-top:11px;padding-top:10px;border-top:1px solid var(--riga);font-size:14px;width:100%;align-items:baseline}.pre b{font-weight:600}.pre b:nth-of-type(even){text-align:right}.pre em{font-style:normal;color:var(--sec);text-align:center}.pre.gr{border:0;padding:0;margin:0;font-size:15px;gap:6px 10px}
+.voti{margin-top:9px;width:100%;font-size:14px;display:grid;gap:5px}.voti div{display:flex;justify-content:space-between;gap:10px;align-items:center}.voti span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ste{display:flex;gap:3px;flex:none}.ste i{width:13px;height:9px;border-radius:3px}
+.qd{display:flex;gap:2px;flex:1;min-width:0}.qd i{flex:1;height:11px;border-radius:3px;background:var(--pista)}.pre b:has(.qd){display:flex;align-items:center;gap:8px}.pre b:nth-of-type(even):has(.qd){flex-direction:row-reverse}.vp{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:15px}.vp b{font-weight:600}.vp .qd{margin-left:auto}
+.psg{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:10px}
+.ps{border-radius:11px;padding:11px 14px 11px 16px;font-size:15px;line-height:1.4;background:var(--golf);box-shadow:inset 4px 0 0 var(--gol);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-content:start;width:100%}.ps.ris{background:var(--risf);box-shadow:inset 4px 0 0 var(--ris)}.ps b{font-weight:600}.ps>*{grid-column:1}.ps .e{grid-column:2;grid-row:1/5;align-self:center;font-size:17px;font-weight:600}.ps .ins{display:flex;align-items:center;gap:8px;font-size:14px;margin-top:3px}.ps .qd{flex:0 0 78px}.ps .qd i{background:color-mix(in srgb,var(--ink) 16%,transparent)}.ps.no{background:var(--bg);color:var(--sec)}
+.posti .qd{flex:0 1 110px}.posti .pic{margin-top:8px}
+.tutte{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px;padding:14px 20px}.tutte b{font-weight:600}.tutte>b{font-size:19px;white-space:nowrap}
+.tot{display:grid;gap:6px;margin-top:16px;padding-top:14px;border-top:1px solid var(--riga)}.tot div{display:grid;grid-template-columns:100px 1fr auto;align-items:baseline}.tot em{font-style:normal;color:var(--sec)}.tot b{font-weight:600}.tot div:first-child{font-weight:600;font-size:18px}.tot div:first-child em{font-weight:400;font-size:16px}
+/* operazioni */
+.ope{display:grid;grid-template-columns:minmax(0,1fr) 480px;gap:18px;align-items:start}.ope .lato{position:sticky;top:20px;max-height:calc(100vh - 40px);overflow:auto;border-radius:16px;scrollbar-width:thin}
+.gio{display:flex;align-items:baseline;gap:10px;padding:16px 4px 8px;font-weight:600}.gio:first-child{padding-top:0}.gio .e{margin-left:auto}.gio span.sec{font-weight:400;font-size:14px}
+.gio::first-letter{text-transform:uppercase}
+.righe{background:var(--carta);border-radius:16px;overflow:hidden}
+.op{display:grid;grid-template-columns:46px minmax(0,1.15fr) minmax(0,1.5fr) 96px;gap:14px;align-items:center;width:100%;padding:11px 16px;border-top:1px solid var(--riga)}.op:first-child{border-top:0}
+.op:hover{background:var(--carta2)}.op[aria-current=true]{background:var(--carta2);box-shadow:inset 4px 0 0 var(--ink)}
+.op .sq{font-weight:600;line-height:1.25}.op .co{font-size:14px;color:var(--sec)}.op .ora{font-size:14px;color:var(--sec)}
+.op .eu{text-align:right;font-weight:600;font-size:17px;white-space:nowrap}.op .eu small{display:block;font-weight:400;font-size:13px;color:var(--sec)}
+.tempo{position:relative;height:34px}.tempo .pi{position:absolute;left:0;right:0;top:20px;height:6px;border-radius:3px;background:var(--pista)}
+.tempo .ht{position:absolute;top:17px;width:2px;height:12px;background:var(--sec);opacity:.45}.tempo .tr{position:absolute;top:18px;height:10px;border-radius:5px;background:var(--c)}
+.tempo .go{position:absolute;top:17px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--ink);border:2px solid var(--carta)}
+.tempo span{position:absolute;top:-2px;font-size:13px;white-space:nowrap;color:var(--sec)}.tempo span b{color:var(--ink);font-weight:600}
+/* dettaglio */
+.tab{text-align:center;padding-bottom:14px}.tab .pu{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;font-size:17px;font-weight:600;line-height:1.2}.tab .pu>:first-child{text-align:right}.tab .pu>:last-child{text-align:left}.tab .pu b{font-size:38px;line-height:1;font-weight:600;white-space:nowrap}
+.conf{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px}.conf>div{background:var(--carta2);border-radius:12px;padding:11px 13px}.chi{font-size:14px;color:var(--sec);display:flex;align-items:center;gap:7px}.conf b{font-size:23px;font-weight:600;display:block;white-space:nowrap}.conf .vu{color:var(--sec);font-size:17px;padding:3px 0}
+.blo{padding-top:16px}.blo .tit{margin-bottom:6px}
+.st{display:grid;grid-template-columns:44px 1fr 112px 1fr 44px;gap:8px;align-items:center;padding:4px 0;font-size:14px}.st b{font-weight:600;font-size:15px}.st b:last-child{text-align:right}.st em{font-style:normal;text-align:center;color:var(--sec)}.st u{height:8px;border-radius:4px;background:var(--pista);display:flex;overflow:hidden}.st u:first-of-type{justify-content:flex-end}.st u i{border-radius:4px}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;list-style:none}summary::-webkit-details-marker{display:none}summary::after{content:"›";margin-left:auto;font-size:20px;color:var(--sec);transition:transform .15s}details[open] summary::after{transform:rotate(90deg)}
+details ul{list-style:none;margin:0;padding:0;font-size:14px}details li{padding:5px 0 5px 24px;position:relative}details li::before{content:"✓";position:absolute;left:2px;color:var(--ok);font-weight:600}
+/* partite */
+.par{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.pa{background:var(--carta);border-radius:14px;padding:13px 15px;display:flex;flex-direction:column;justify-content:flex-start;width:100%}.pa .so:first-of-type{margin-top:8px}.pa:hover{background:var(--carta2)}
+.pa .al{display:flex;gap:8px;font-size:13px;color:var(--sec);margin-bottom:7px}.pa .al span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pa .al .mi{margin-left:auto;font-weight:600;white-space:nowrap}.pa .al .mi.v{color:var(--ko)}
+.pa .sq{display:flex;justify-content:space-between;gap:10px;font-weight:500;line-height:1.45}.pa .sq b{font-weight:600;font-size:18px}.pa .sq>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pa .sq.f>span::after{content:" ★";font-size:13px;color:var(--sec)}
+.pa .mini{margin-top:8px;height:36px}.pa .so{display:flex;align-items:center;gap:7px;margin-top:8px;font-size:14px;font-weight:600}.pa .so i{width:10px;height:10px;border-radius:3px;background:var(--sim);flex:none}.pa .so .e{margin-left:auto;white-space:nowrap}
+.nota{display:inline-block;font-size:14px;background:var(--carta);border:1px dashed var(--sec);border-radius:9px;padding:6px 11px;margin-bottom:14px}
+.sez{display:flex;align-items:center;gap:9px;margin:22px 0 11px}.sez:first-of-type{margin-top:0}.sez .sec{font-size:15px}
+.pros{display:flex;gap:16px;padding:11px 18px;border-top:1px solid var(--riga)}.pros:first-child{border:0}.pros .sq{font-weight:500}
+.vuoto{padding:34px 20px;text-align:center;color:var(--sec)}
+/* fogli */
+dialog{border:0;padding:0;color:var(--ink);background:var(--carta);max-width:none;max-height:none}dialog::backdrop{background:#0008}
+#foglio{margin:0 0 0 auto;width:min(540px,100vw);height:100dvh;padding:18px 20px calc(28px + env(safe-area-inset-bottom))}#aiuto{border-radius:18px;width:min(460px,calc(100vw - 32px));padding:20px 22px;margin:auto}
+.ch{display:flex;align-items:center;gap:10px;margin-bottom:10px}.ch .x{margin-left:auto;width:44px;height:44px;margin-right:-10px;text-align:center;font-size:26px;line-height:1;color:var(--sec)}
+#aiuto p{margin:0 0 10px}#aiuto p:last-child{margin:0}
+#tip{position:fixed;z-index:9;pointer-events:none;background:#101214;color:#fff;font-size:13px;line-height:1.35;border-radius:9px;padding:7px 10px;max-width:230px;border:1px solid #ffffff30}
+@media(max-width:1180px){.op[aria-current=true]{background:none;box-shadow:none}.ope{grid-template-columns:minmax(0,1fr)}.ope .lato{display:none}}
+@media(max-width:1100px) and (min-width:761px){.app{grid-template-columns:76px minmax(0,1fr)}nav .nome,nav span,nav .fondo{display:none}nav button{justify-content:center}.tre{grid-template-columns:1fr 1fr}.tre>:last-child{grid-column:1/-1}main{padding:18px 18px 40px}}
+@media(max-width:760px){
+.app{display:block}nav{position:fixed;z-index:5;inset:auto 0 0 0;height:auto;flex-direction:row;padding:6px 6px calc(6px + env(safe-area-inset-bottom));gap:2px}nav .nome,nav .fondo{display:none}
+nav button{flex:1;flex-direction:column;gap:2px;justify-content:center;min-height:54px;padding:0;font-size:13px;position:relative}nav .vivo{position:absolute;top:3px;left:calc(50% + 7px);margin:0;padding:0 6px;font-size:12px}
+main{padding:calc(14px + env(safe-area-inset-top)) 14px 100px}.cima{gap:10px;margin-bottom:12px}.cima h1{font-size:25px;width:100%}.seg{width:100%}.seg button{flex:auto;padding:0 7px;text-align:center}.chips{width:100%;gap:6px}.chips button{flex:auto;padding:0 6px;text-align:center}
+.banda{grid-template-columns:minmax(0,1fr);padding:18px 16px 10px;gap:12px;border-radius:18px}.casse{display:grid;grid-template-columns:1.15fr 1fr;gap:14px}.cassa b,.cassa.due b{font-size:clamp(23px,7vw,29px)}.cassa+.cassa{margin:0;padding:0 0 0 14px;border-top:0;border-left:1px solid #ffffff24}.cassa .n{font-size:13px}.cassa .d{font-size:15px}
+.tre{grid-template-columns:minmax(0,1fr);gap:12px;margin:12px 0}.card{padding:16px}
+.op{grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:start;padding:12px 14px}.op .ora{display:none}.op .tempo{grid-column:1/-1;grid-row:2;margin-top:4px}
+.bb{gap:18px}.stri{grid-template-columns:1fr auto;gap:10px;margin-top:12px;padding:13px 16px}.stri .bar{grid-column:1/-1;grid-row:2}.sca{grid-template-columns:minmax(0,1fr);gap:0;margin:12px 0;border-radius:16px;overflow:hidden;background:var(--carta)}.sca .card{display:grid;grid-template-columns:24px 1fr 1fr 1fr;gap:8px;border-radius:0;border-top:1px solid var(--riga);padding:11px 14px;align-items:center}.sca .card:first-child{border:0}.sca h2{font-size:21px;margin:0}.sca .card>div{display:block;padding:0}.sca .card div span{display:block;font-size:13px}.sca .ora{outline:0;box-shadow:inset 4px 0 0 var(--sim)}.po5{grid-template-columns:minmax(0,1fr);gap:7px}.psg{grid-template-columns:minmax(0,1fr)}.par{grid-template-columns:minmax(0,1fr)}#foglio{width:100vw;padding:10px 16px calc(28px + env(safe-area-inset-bottom))}}
+.az{margin-left:auto;display:none;gap:4px}.az button{width:44px;height:44px;display:grid;place-items:center;border-radius:11px;color:var(--sec)}.az svg,nav .fondo svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav .fondo{display:grid;gap:2px;padding:12px 0 0}nav .fondo>span{padding:0 12px 8px}nav .fondo button{font-size:15px;min-height:42px}
+@media(max-width:1100px){.az{display:flex}.cima h1{flex:1}nav .fondo{display:none}}
+.pila{display:grid;gap:16px;align-content:start}.med{display:grid;grid-template-columns:1fr auto auto;gap:7px 20px;align-items:baseline}.med em{font-style:normal;font-size:14px;color:var(--sec);text-align:right}.med b{font-weight:600;text-align:right}
+.esiti .ap{background:var(--pista)}.altri{display:block;margin:16px auto 0}.erx{display:grid;grid-template-columns:1fr auto;gap:3px 12px;width:100%;padding:12px 16px;border-top:1px solid var(--riga)}.erx:first-child{border:0}.erx b{font-weight:600}.erx s{color:var(--sec)}.erx span{grid-column:1/-1;font-size:14px}
+.mes>div{padding:8px 0;border-top:1px solid var(--riga);font-size:14px}
+#errore{position:sticky;top:0;z-index:4;background:var(--ko);color:var(--carta);padding:10px 20px;font-size:15px;text-align:center}
+#accesso{width:min(360px,calc(100vw - 32px));margin:12vh auto 0;background:var(--carta);border-radius:18px;padding:24px}#accesso h1{font-size:25px}#accesso p{color:var(--sec);margin:6px 0 0}#accesso label{display:block;font-size:14px;color:var(--sec);margin:16px 0 5px}#accesso input{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--riga);border-radius:10px;padding:11px 12px}#accesso input:focus-visible{outline:2px solid var(--sim)}#accesso button{width:100%;min-height:48px;margin-top:20px;border-radius:11px;background:var(--ink);color:var(--bg);font-weight:600;text-align:center}#avviso-accesso{min-height:22px;margin-top:10px;font-size:14px;color:var(--ko)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<form id="accesso" hidden>
+  <h1>Trading calcio</h1>
+  <p>Entra con l'email e la password dell'Hub di prova.</p>
+  <label for="email">Email</label><input id="email" type="email" autocomplete="username" required>
+  <label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required aria-describedby="avviso-accesso">
+  <button type="submit">Entra</button><div id="avviso-accesso" aria-live="polite"></div>
+</form>
+<div id="pagina" hidden><div id="errore" role="status" hidden></div>
+<div class="app"><nav aria-label="Sezioni"></nav><main id="main"></main></div></div>
+<dialog id="foglio" aria-label="Partita"></dialog><dialog id="aiuto" aria-label="Aiuto"></dialog><div id="tip" hidden></div>
 <script>
 "use strict";
-// --- dove leggere ---------------------------------------------------------------------------------
+// --- dove leggere
 const INDIRIZZO = "https://mpzfbcoluxsugwyuntnk.supabase.co";            // hub-dev
 const CHIAVE_PUBBLICA = "sb_publishable_uf49nk5YukaR2e5NVVsbLg_HD5IIdnb";   // pubblica: non dà accesso ai dati
-const CASSA_INIZIALE = 500;       // come la cassa vera
-const QUOTA_MASSIMA = 30;         // il limite degli avvisi, disegnato nel grafico della quota
-const RIGHE_MASSIME = 1000;       // quante righe restituisce il database in una lettura
 const MEMORIA = "trading-calcio-sessione";
-const PERIODI = [["oggi", "Oggi"], ["ieri", "Ieri"], ["7", "7 giorni"], ["mese", "Mese"], ["tutto", "Tutto"]];
-const STRATEGIE = {vantaggio_sfavorita: ["risultato_esatto", "sullo 0-0"], risultato_sul_tabellone: ["risultato_esatto", "dopo il gol"],
-                   goleada: ["goleada", ""]};
-const NOMI = {risultato_esatto: "Risultato Esatto", goleada: "Goleada"};
-const VOCI = {altro_casa: "altro risultato casa", altro_ospite: "altro risultato ospite", altro_pareggio: "altro pareggio"};
-const RISPOSTE = {entro: "Entro", no: "No", troppo_tardi: "Troppo tardi"};
-const FINITE = ["FT", "AET", "PEN"];
 
-// --- numeri e date --------------------------------------------------------------------------------
-const due = v => Math.round(v * 100) / 100;
-function euro(v, segno) {
-  const t = Math.abs(v).toLocaleString("it-IT", {minimumFractionDigits: 2, maximumFractionDigits: 2});
-  return (v < 0 ? "−" : segno ? "+" : "") + t + " €";
-}
-const numero = v => Number(v).toLocaleString("it-IT", {maximumFractionDigits: v >= 100 ? 0 : v >= 10 ? 1 : 2});
-function giorno(quando) {   // «2026-12-28» nell'ora del telefono
-  const d = new Date(quando);
-  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-}
-const ora = quando => new Date(quando).toLocaleTimeString("it-IT", {hour: "2-digit", minute: "2-digit"});
-const data = quando => new Date(quando).toLocaleDateString("it-IT", {day: "2-digit", month: "2-digit"});
-function nelPeriodo(quando, periodo, adesso) {
-  if (periodo === "tutto") return true;
-  const g = giorno(quando), oggi = giorno(adesso);
-  if (periodo === "oggi") return g === oggi;
-  if (periodo === "ieri") {   // il giorno prima, nell'ora del telefono (29/12/2026)
-    const ieri = new Date(adesso); ieri.setDate(ieri.getDate() - 1);
-    return g === giorno(ieri);
-  }
-  if (periodo === "mese") return g.slice(0, 7) === oggi.slice(0, 7);
-  const inizio = new Date(adesso); inizio.setDate(inizio.getDate() - 6);
-  return g >= giorno(inizio) && g <= oggi;
-}
+const CASSA=500,LIM=30,$=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const due=v=>Math.round(v*100)/100,n=(v,d=2)=>Number(v).toLocaleString("it-IT",{maximumFractionDigits:v>=100?0:v>=10?1:d});
+const eur=(v,s,d=2)=>(v<0?"−":s&&v>0?"+":"")+Math.abs(v).toLocaleString("it-IT",{minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:"always"})+" €",col=v=>v>0?"ok":v<0?"ko":"";
+const gg=q=>{const d=new Date(q);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,0)+"-"+String(d.getDate()).padStart(2,0)},ora=q=>new Date(q).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"});
+const lungo=g=>new Date(g+"T12:00").toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long"}),corto=g=>+g.slice(8)+"/"+ +g.slice(5,7);
+const T=q=>q?Date.parse(q):NaN,F=o=>o.fine?T(o.fine):Infinity,num0=v=>v==null?null:Number(v),soldi=(v,d=2)=>v==null?"aperta":eur(v,1,d);
+let ADESSO=Date.now(),DOM;
+const PER=[["oggi","Oggi"],["ieri","Ieri"],["7","7 giorni"],["mese","Mese"],["tutto","Tutto"]];
+// i giorni si contano sul calendario, non a blocchi di 24 ore: resta giusto anche al cambio dell'ora
+const fra=k=>{const d=new Date(ADESSO);d.setDate(d.getDate()+k);return gg(d)};
+const nel=q=>{if(S.per=="domani")return gg(q)==DOM;const g=gg(q),o=gg(ADESSO),i=k=>fra(-k);return S.per=="tutto"||(S.per=="oggi"?g==o:S.per=="ieri"?g==i(1):S.per=="mese"?g.slice(0,7)==o.slice(0,7):g>=i(6)&&g<=o)};
+const nelP=q=>nel(q)||(S.per!="ieri"&&S.per!="oggi"&&gg(q)==DOM);
+const STR={vantaggio_sfavorita:"Risultato Esatto",risultato_sul_tabellone:"Risultato Esatto",goleada:"Goleada",risultato_esatto:"Risultato Esatto"};
+let PP=new Map(),FONTI={regole:[],vivo:[],mie:[]},CORR=[],AVV=[],ERRORI=[],LIVE=new Map(),BL,CASSA_VERA=CASSA;
+// Le operazioni in leva: ognuna usa la cassa del momento in cui entra, anche se un'altra è ancora aperta.
+function leva(ops){const m=new Map(),ch=[];for(const o of [...ops].sort((a,b)=>T(a.created_at)-T(b.created_at))){const i=T(o.created_at),c=due(CASSA+ch.filter(x=>x[0]<=i).reduce((s,x)=>s+x[1],0)),f=o.chiusa_at&&o.profitto!=null&&+o.responsabilita>0,p=f?due(o.profitto/o.responsabilita*c):null;m.set(o.id,{cassa:c,p});if(f)ch.push([T(o.chiusa_at),p])}return m}
 
-// --- calcoli (senza toccare la pagina: si provano da soli) ----------------------------------------
-/** Le operazioni teoriche in leva: ognuna usa la cassa del momento in cui entra, anche se un'altra è
- *  ancora aperta. Il database le tiene a responsabilità fissa: qui conta solo il loro rendimento. */
-function inLeva(operazioni) {
-  const esiti = new Map(), chiuse = [];
-  for (const o of [...operazioni].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at))) {
-    const ingresso = Date.parse(o.created_at);
-    const cassa = due(CASSA_INIZIALE + chiuse.filter(c => c.quando <= ingresso).reduce((s, c) => s + c.profitto, 0));
-    const finita = o.chiusa_at && o.profitto !== null && Number(o.responsabilita) > 0;
-    const profitto = finita ? due(Number(o.profitto) / Number(o.responsabilita) * cassa) : null;
-    esiti.set(o.id, {cassa, profitto});
-    if (finita) chiuse.push({quando: Date.parse(o.chiusa_at), profitto});
-  }
-  return esiti;
-}
+const norm=(o,L)=>({id:o.id,pid:o.partita_id,quando:o.created_at,fine:o.chiusa_at,str:STR[o.operazione]||o.operazione,ban:o.bancato,da:o.minuto_ingresso,a:o.minuto_uscita,q:num0(o.quota_ingresso),qu:num0(o.quota_uscita),mot:o.motivo_uscita,e:L.get(o.id).p,cassa:L.get(o.id).cassa,imp:L.get(o.id).cassa,gioco:num0(o.minuti_gioco),ing:o.ingresso,seg:o.segnalazione,tolta:o.tolta});
+const xr=(m,r)=>m<=45?Math.min(m+(r||0),50):Math.min(m+(r||0),100)+5;
+/** I gol per il grafico: [posizione, lato, minuto, "0-1"]. Un autogol va alla squadra che ne guadagna: se i conti col
+ *  risultato non tornano si prova a girarlo; se non tornano lo stesso non si disegna niente, invece di sbagliare. */
+function golDi(p,r){const g=(Array.isArray(r?.gol)?r.gol:[]).filter(e=>e.minuto!=null).sort((a,b)=>a.minuto-b.minuto||(a.recupero||0)-(b.recupero||0));
+for(const gira of[0,1]){const k=[0,0],l=g.map(e=>{let s=e.squadra_id==p.casa_id?0:1;if(gira&&/own/i.test(e.dettaglio||""))s=1-s;k[s]++;return[xr(e.minuto,e.recupero),s,e.minuto,k[0]+"-"+k[1]]});if(r&&k[0]===r.gol_casa&&k[1]===r.gol_ospite)return l}return[]}
+/** Dalle righe del database a quello che la pagina mostra. */
+function prepara(R){ADESSO=Date.now();DOM=fra(1);const ris=new Map(R.risultati.map(r=>[r.partita_id,r]));LIVE=new Map();
+for(const l of R.letture){if(LIVE.has(l.partita_id)||ris.has(l.partita_id)||["FT","AET","PEN","NS"].includes(l.stato)||l.gol_casa==null)continue;LIVE.set(l.partita_id,{stato:l.stato,minuto:l.minuto,gol:[l.gol_casa,l.gol_ospite],eventi:l.eventi})}
+PP=new Map(R.partite.map(p=>{const r=ris.get(p.id),v=LIVE.get(p.id),e=p.prepartita||{};return[p.id,{id:p.id,campionato:p.campionato,inizio:p.inizio,casa:p.casa,ospite:p.ospite,quote:Array.isArray(p.quote_1x2)&&p.quote_1x2.length==3?p.quote_1x2:null,lato:p.lato_favorita,
+pre:{g:e.g||[null,null],p:e.p||[null,null],a:e.a||[num0(p.gol_attesi_casa),num0(p.gol_attesi_ospite)],v:e.v||[],t:e.t||null},
+r:r?[r.stato,r.gol_casa,r.gol_ospite]:v?[v.stato,...v.gol]:[T(p.inizio)>ADESSO?"NS":"?",null,null],
+gol:r?golDi(p,r):v?golDi(p,{gol:(v.eventi||[]).filter(x=>x.tipo=="Goal"&&!/Missed/.test(x.dettaglio||"")),gol_casa:v.gol[0],gol_ospite:v.gol[1]}):[]}]}));
+const sim=R.operazioni.filter(o=>o.operazione!="vantaggio_sfavorita_campo"),vive=sim.filter(o=>!o.tolta),reg=R.regole.filter(o=>o.operazione!="vantaggio_sfavorita_campo"),LR=leva(reg),LV=leva(vive),LT=leva(sim);
+ERRORI=sim.filter(o=>o.tolta).map(o=>norm(o,LT));CORR=[];const mie=[];
+for(const v of R.vere){const quando=v.avviso_at||v.aperta_at||v.created_at;if(v.tipo=="correzione"){CORR.push({quando,fine:v.chiusa_at||quando,e:num0(v.risultato)||0,corr:1});continue}
+let pid=v.partita_id;if(!PP.has(pid)){pid="x"+v.id;const[casa,...o]=String(v.partita||"Partita").split(" - ");PP.set(pid,{id:pid,campionato:"",inizio:quando,casa,ospite:o.join(" - "),quote:null,pre:{g:[null,null],p:[null,null],a:[null,null],v:[]},r:["?",null,null],gol:[],sola:1})}
+mie.push({id:v.id,pid,quando,fine:v.chiusa_at?v.uscita_at||v.chiusa_at:null,str:STR[v.strategia]||v.strategia,ban:v.bancato,da:v.minuto_avviso,a:v.minuto_uscita,q:num0(v.quota),qu:num0(v.quota_uscita),e:num0(v.risultato),cassa:num0(v.cassa_prima),imp:num0(v.responsabilita)||num0(v.cassa_prima)||0,gioco:num0(v.minuti_gioco)??(v.minuto_uscita!=null&&v.minuto_avviso!=null&&v.chiusa_at?Math.max(0,v.minuto_uscita-v.minuto_avviso):null),punt:num0(v.puntata),mia:1})}
+FONTI={regole:reg.map(o=>norm(o,LR)),vivo:vive.map(o=>norm(o,LV)),mie};for(const k in FONTI)FONTI[k].sort((a,b)=>T(a.quando)-T(b.quando));
+const ch=R.vere.filter(v=>v.chiusa_at&&v.risultato!=null).sort((a,b)=>T(a.chiusa_at)-T(b.chiusa_at)).at(-1);CASSA_VERA=ch?Number(ch.cassa_dopo):CASSA;AVV=R.avvisi;BL=calcolaBlocchi()}
+const cosa=(o,p)=>({altro_casa:"4+ gol "+(p?p.casa:"casa"),altro_ospite:"4+ gol "+(p?p.ospite:"ospite"),altro_pareggio:"altro pareggio"})[o.ban]||o.ban;
+const PI={"Goleada":"gol","Risultato Esatto":"ris",goleada:"gol",risultato_esatto:"ris"},pil=s=>`<span class="pil ${PI[s]}">${STR[s]||s}</span>`;
+const S={vista:"pan",per:"tutto",fonte:"regole",str:"",es:"",sel:null,piu:0};
+const HELP={
+blo:["I 5 blocchi",`<p>Un capitale unico di 2.500 €, con al massimo <b>5 operazioni aperte insieme</b>. Ogni ingresso rischia un quinto del capitale di quel momento. Se 5 sono già aperte, non si entra.</p><p>Quando il capitale raddoppia il blocco è chiuso: si preleva e si passa al successivo. Sotto la metà ci si ferma.</p><p>È solo simulazione, con le operazioni di «Tutte le regole».</p>`],
+posti:["Operazioni del giorno",`<p>Dalla prima all'ultima. Le ore sono quelle di ingresso e uscita; accanto, i minuti a mercato senza l'intervallo.</p><p>I 5 quadratini dicono quante operazioni erano aperte in quel momento, compresa questa. 3/5 vuol dire che ce n'erano già altre due.</p><p><b>Fuori dai 5</b>, in grigio: ce n'erano già 5 aperte. Entra chi arriva prima. Vedi lo stesso com'è finita, con lo stesso importo che avrebbe avuto nel blocco.</p><p><b>Tutte</b> è il totale come se le avessi tradate tutte, per provare le strategie. <b>Solo nei 5</b> è quello che muove il capitale del blocco.</p>`],
+prima:["Prima della partita",`<p>I dati della scheda che arriva su Telegram. La quota è quella dei bookmaker: squadra di casa, X, ospiti.</p><p>I gol sono le medie in casa per chi gioca in casa e fuori per chi gioca fuori. I quadratini sono il voto delle strategie, da 1 a 5.</p>`],
+pan:["Panoramica",`<p><b>Cassa reale</b> segue le operazioni che registri su Telegram.</p><p><b>Con tutte le regole</b> è la simulazione di tutte le giornate, rifatta con le regole di oggi. Cambia quando cambia una regola.</p><p>Tutte e due partono da 500 € e ogni volta rischiano l'intera cassa del momento.</p>`],
+grafico:["Andamento della cassa",`<p>Ogni gradino è un'operazione chiusa, in ordine. Le righe verticali separano i giorni.</p><p>Passa sopra o tocca per vedere quale partita è.</p>`],
+giorni:["Giorno per giorno",`<p>Quanto ha guadagnato o perso ogni giorno la simulazione con tutte le regole. Tocca un giorno per vedere le sue operazioni.</p>`],
+strat:["Strategie",`<p>Un quadratino per operazione, dalla prima all'ultima: verde vinta, rosso con la croce persa. Toccalo per aprire la partita.</p><p><b>Goleada</b>: si banca «altro risultato», cioè 4 o più gol di una squadra che vince. <b>Risultato Esatto</b>: si banca 1-0 o 0-1.</p><p>Con poche operazioni le percentuali dicono ancora poco.</p>`],
+avv:["Le tue risposte",`<p>Gli avvisi «da seguire» arrivati su Telegram nel periodo, divisi per il pulsante che hai toccato.</p>`],
+campo:["In campo",`<p>Le barrette sono la spinta minuto per minuto: in alto la squadra di casa, in basso gli ospiti. La fascia grigia vuol dire che i dati erano fermi.</p><p>La stella indica la favorita. Sotto trovi i dati di prima della partita: quote, classifica, medie dei gol in casa e fuori, voto delle strategie.</p>`],
+ope:["Operazioni",`<p>La barra è la partita: la parte colorata va dall'<b>ingresso</b> all'<b>uscita</b>, i pallini sono i <b>gol</b>, la tacca è l'intervallo. Sopra trovi minuto e quota.</p><p><b>Tutte le regole</b>: simulazione rifatta con le regole di oggi. <b>Dal vivo</b>: le entrate fatte al momento, con le regole di allora, senza gli errori tolti. <b>Le mie</b>: quelle che hai registrato tu.</p>`],
+par:["Partite",`<p>In cima le partite di domani, quando l'analisi è già stata fatta; poi quelle seguite nel periodo, sempre dalla prima all'ultima del giorno. Toccane una per vedere spinta, quota e statistiche.</p>`],
+spinta:["Spinta",`<p>Somma tiri, tiri in porta e angoli recenti, e svanisce col passare dei minuti. Verso l'alto spinge la squadra di casa, verso il basso gli ospiti.</p><p>La striscia in basso va dall'ingresso all'uscita: viola la simulazione, arancio tu. I pallini sono i gol.</p>`],
+medie:["In media",`<p><b>Quota</b>: quella di ingresso. <b>Tempo a mercato</b>: minuti di gioco dentro l'operazione, senza intervallo. <b>Insieme</b>: il massimo impegnato nello stesso momento.</p><p>Gli errori tolti non contano.</p>`],
+err:["Errori tolti",`<p>Entrate sbagliate del programma, tolte dallo storico. Restano qui con il motivo e il risultato che avevano, ma non contano nella cassa.</p>`],
+quota:["Quota",`<p>La quota a cui si poteva bancare, minuto per minuto. Per chi banca, se la quota <b>sale</b> è un guadagno. La riga tratteggiata è il limite di ${LIM} per entrare. I buchi sono momenti con il mercato sospeso o senza offerte.</p>`]};
+const q=k=>`<button class="q" data-q="${k}" aria-label="Aiuto: ${HELP[k][0]}">?</button>`;
+const ICO={blo:'<path d="M3 20h4v-5H3zM10 20h4V10h-4zM17 20h4V4h-4z"/>',pan:'<path d="M4 19V11M10 19V5M16 19v-6M21 19H2"/>',campo:'<rect x="2.5" y="5" width="19" height="14" rx="1.5"/><path d="M12 5v14"/><circle cx="12" cy="12" r="2.8"/>',ope:'<path d="M4 7h11M4 7l3-3M4 7l3 3M20 17H9M20 17l-3-3M20 17l-3 3"/>',par:'<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>'};
+const VISTE=[["pan","Panoramica"],["campo","In campo"],["ope","Operazioni"],["blo","Blocchi"],["par","Partite"]];
 
-function bancato(voce) { return VOCI[voce] || voce; }
+// posizione sulla barra del tempo: 45 minuti, intervallo, 45 minuti
+const xm=(m,o)=>m<=45?m:m+5,pc=x=>Math.max(0,Math.min(100,x/100*100));
+function tempo(o){const p=PP.get(o.pid),d=pc(xm(o.da??0)),qui=LIVE.get(o.pid)?.minuto,a=pc(o.a!=null?xm(o.a):qui?xm(Math.max(qui,o.da)):100),w=Math.max(a-d,1.5),c=o.e>0?"var(--ok)":o.e<0?"var(--ko)":"var(--sim)";
+const fuori=o.a==null?(o.fine?"":"in corso"):`${o.a}'`+(o.qu?` a <b>${n(o.qu)}</b>`:"");const stretto=a-d<(innerWidth<761?44:S.vista=="ope"||innerWidth<1181?54:30);
+return`<div class="tempo" style="--c:${c}"><div class="pi"></div><div class="ht" style="left:47.5%"></div><div class="tr" style="left:${d}%;width:${w}%"></div>${(p?.gol||[]).map(g=>`<div class="go" style="left:${pc(g[0])}%"></div>`).join("")}<span style="${stretto&&a>55?`right:${100-a}%`:`left:${d}%`}">${o.da??"?"}'${o.q?` a <b>${n(o.q)}</b>`:""}${stretto&&fuori?" → "+fuori:""}</span>${stretto?"":`<span style="right:${100-a}%">${fuori}</span>`}</div>`}
+const ris=p=>p.r[1]==null?"–":p.r[1]+"-"+p.r[2];
+function riga(o){const p=PP.get(o.pid);return`<button class="op" data-op="${o.id}" aria-current="${S.sel==o.id}"><div class="ora">${ora(p.inizio)}</div><div><div class="sq">${esc(p.casa)} ${ris(p)} ${esc(p.ospite)}</div><div class="co">${pil(o.str)} banca ${esc(cosa(o,p))}</div></div>${tempo(o)}<div class="eu ${col(o.e)}">${soldi(o.e)}<small>${o.gioco!=null?Math.round(o.gioco)+"' dentro":""}</small></div></button>`}
+function perGiorno(l,f){const m=new Map();for(const x of l){const g=f(x);m.has(g)||m.set(g,[]);m.get(g).push(x)}return[...m].sort((a,b)=>b[0].localeCompare(a[0]))}
+const som=l=>due(l.reduce((s,o)=>s+(o.e||0),0));
+const seg=(k,v,l)=>`<div class="seg" role="group">${l.map(([c,t])=>`<button data-set="${k}" data-v="${c}" aria-pressed="${v==c}">${t}</button>`).join("")}</div>`;
+const az=()=>`<span class="az"><button data-az="agg" aria-label="Aggiorna" title="Aggiorna">${ICA.agg}</button><button data-az="esci" aria-label="Esci" title="Esci">${ICA.esci}</button></span>`;
+const ICA={agg:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-3.5L3 10M3 4v6h6M4 13a8 8 0 0 0 14.5 3.5L21 14M21 20v-6h-6"/></svg>',esci:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/></svg>'};
+const cima=(t,k,per=1)=>`<div class="cima"><h1>${t} ${q(k)}${az()}</h1>${per?seg("per",S.per,PER):""}</div>`;
+const quale=()=>({oggi:"oggi",ieri:"ieri","7":"in 7 giorni",mese:"nel mese",tutto:"in tutto"})[S.per];
 
-/** Tutto quello che la pagina mostra per un periodo, a partire dalle righe del database. */
-function modello(dati, periodo, adesso) {
-  const partite = new Map(dati.partite.map(p => [p.id, p]));
-  const risultati = new Map(dati.risultati.map(r => [r.partita_id, r]));
-  // la variante «con il campo» (29/12/2026) è un confronto a parte: per ora la pagina non la mostra
-  const tutte = dati.operazioni.filter(o => o.tipo === "simulata" && o.operazione !== "vantaggio_sfavorita_campo");
-  // gli errori grossi (Maurizio, 30/12/2026) escono dallo storico della simulazione e restano in un elenco a parte
-  const simulate = tutte.filter(o => !o.tolta);
-  const levaPrima = inLeva(tutte);
-  const inOrdine = (a, b) => Date.parse(a.created_at) - Date.parse(b.created_at);
-  const errori = tutte.filter(o => o.tolta && nelPeriodo(o.created_at, periodo, adesso)).sort(inOrdine)
-    .map(o => ({o, partita: partite.get(o.partita_id), era: levaPrima.get(o.id).profitto}));
-  const rifatte = dati.regole || [], levaRegole = inLeva(rifatte);
-  const righeRegole = rifatte.filter(o => nelPeriodo(o.created_at, periodo, adesso)).sort(inOrdine).map(o => {
-    const vivo = tutte.find(v => v.partita_id === o.partita_id && v.operazione === o.operazione && v.bancato === o.bancato);
-    return {o, partita: partite.get(o.partita_id), profitto: levaRegole.get(o.id).profitto,
-            confronto: !vivo ? "dal vivo non c'era" : vivo.minuto_ingresso === o.minuto_ingresso ? "come dal vivo" : "dal vivo era al " + vivo.minuto_ingresso + "'" + (vivo.tolta ? ", tolta" : "")};
-  });
-  const chiuseRegole = rifatte.filter(o => levaRegole.get(o.id).profitto !== null);
-  const leva = inLeva(simulate);
-  const guardare = dati.avvisi.filter(a => a.tipo === "da_guardare");
-  const usate = new Set();
-  const schede = [];
-  for (const o of simulate) {
-    if (!nelPeriodo(o.created_at, periodo, adesso)) continue;
-    const [strategia, variante] = STRATEGIE[o.operazione] || [o.operazione, ""];
-    const avviso = guardare.find(a => a.partita_id === o.partita_id && a.bancato === o.bancato && a.codice === o.operazione);
-    const vera = dati.vere.find(v => v.partita_id === o.partita_id && v.bancato === o.bancato && v.strategia === strategia && !usate.has(v.id));
-    if (vera) usate.add(vera.id);
-    schede.push({quando: o.created_at, partita: partite.get(o.partita_id), risultato: risultati.get(o.partita_id), strategia, variante,
-                 bancato: o.bancato, minuto: o.minuto_ingresso, quota: o.quota_ingresso, teorica: {...leva.get(o.id), operazione: o}, avviso, vera});
-  }
-  for (const v of dati.vere) {   // operazioni vere senza una simulata accanto
-    if (usate.has(v.id) || !nelPeriodo(v.aperta_at || v.created_at, periodo, adesso)) continue;
-    schede.push({quando: v.aperta_at || v.created_at, partita: partite.get(v.partita_id) || null, nome: v.partita,
-                 risultato: risultati.get(v.partita_id), strategia: v.strategia, variante: "", bancato: v.bancato,
-                 minuto: v.minuto_avviso, quota: v.quota_avviso, teorica: null, avviso: null, vera: v});
-  }
-  schede.sort((a, b) => Date.parse(b.quando) - Date.parse(a.quando));
+// --- grafici
+function W(el,f){const d=()=>{const w=el.clientWidth;if(w)f(w)};d();osserva.observe(el);el._d=d}
+const osserva=new ResizeObserver(l=>l.forEach(x=>{const w=x.target.clientWidth;if(x.target._w!=w){x.target._w=w;x.target._d()}}));
+const tip=(e,h)=>{const t=$("#tip");if(!h)return t.hidden=true;t.innerHTML=h;t.hidden=false;const r=t.getBoundingClientRect();t.style.left=Math.min(innerWidth-r.width-8,Math.max(8,e.clientX+12))+"px";t.style.top=(e.clientY-r.height-12<4?e.clientY+18:e.clientY-r.height-12)+"px"};
+function tacche(a,b){const g=Math.max(b-a,1)/4,p=10**Math.floor(Math.log10(g)),s=[1,2,2.5,5,10].map(x=>x*p).find(x=>x>=g),o=[];for(let v=Math.floor(a/s)*s;v<b+s-1e-9;v+=s)o.push(due(v));return o}
+function andamento(el,R,M){const ser=[["var(--sim)",R],["var(--io)",M]],pt=ser.flatMap(([c,l],k)=>{let t=0;return l.filter(o=>o.fine&&o.e!=null).sort((a,b)=>T(a.fine)-T(b.fine)).map(o=>({o,k,t:T(o.fine),v:t=due(t+o.e)}))}).sort((a,b)=>a.t-b.t);
+if(!pt.length){el.innerHTML=`<div class="vuoto">Nessuna operazione chiusa</div>`;return}pt.forEach((p,i)=>p.i=i+1);
+W(el,w=>{const H=w<500?190:262,sx=50,dx=w-14,su=24,gi=H-10,N=pt.length,tt=tacche(Math.min(0,...pt.map(p=>p.v)),Math.max(0,...pt.map(p=>p.v))),x=i=>sx+i/N*(dx-sx),y=v=>gi-(v-tt[0])/(tt.at(-1)-tt[0])*(gi-su);let s="",ux=-99;
+for(const v of tt)s+=`<line x1="${sx}" x2="${dx}" y1="${y(v)}" y2="${y(v)}" stroke="${v?"#ffffff1c":"#ffffff66"}"/><text x="${sx-7}" y="${y(v)+4}" text-anchor="end">${v<0?"−":""}${Math.abs(v)}€</text>`;
+pt.forEach((p,i)=>{if(i&&gg(p.t)==gg(pt[i-1].t))return;const q=x(i);if(i)s+=`<line x1="${q}" x2="${q}" y1="10" y2="${gi}" stroke="#ffffff40" stroke-dasharray="2 4"/>`;const fi=pt.findIndex((z,j)=>j>i&&gg(z.t)!=gg(p.t));if(x(fi<0?N:fi)-q>=36){s+=`<text x="${q+4}" y="13">${corto(gg(p.t))}</text>`}});
+ser.forEach(([c],k)=>{const l=pt.filter(p=>p.k==k);if(!l.length)return;let d=`M${x(0)},${y(0)}`,v=0;for(const p of l){d+=`H${x(p.i)}V${y(p.v)}`;v=p.v}d+=`H${dx}`;
+if(!k)s+=`<path d="${d}V${y(0)}H${x(0)}Z" fill="${c}" opacity=".14"/>`;s+=`<path d="${d}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round"/><circle cx="${dx}" cy="${y(v)}" r="5" fill="${c}" stroke="var(--banda)" stroke-width="2"/>`});
+el.innerHTML=`<svg viewBox="0 0 ${w} ${H}" height="${H}" role="img" aria-label="Andamento della cassa">${s}<line class="cr" y1="${su}" y2="${gi}" stroke="#fff" visibility="hidden"/></svg>`;
+const g=el.firstChild,cr=g.querySelector(".cr");g.onpointermove=e=>{const i=Math.max(1,Math.min(N,Math.round((e.clientX-g.getBoundingClientRect().left-sx)/(dx-sx)*N))),p=pt[i-1],m=PP.get(p.o.pid);cr.setAttribute("x1",x(i));cr.setAttribute("x2",x(i));cr.setAttribute("visibility","visible");tip(e,`${p.k?"Tu":"Simulazione"} · ${corto(gg(p.t))}<br><b>${m?esc(m.casa)+" - "+esc(m.ospite):"Correzione della cassa"}</b><br>${eur(p.o.e,1)}, totale ${eur(p.v,1)}`)};g.onpointerleave=()=>{cr.setAttribute("visibility","hidden");tip()}})}
+function giorni(el,l){const d=perGiorno(l.filter(o=>o.e!=null),o=>gg(o.quando)).reverse().slice(-14).map(([g,o])=>({g,v:som(o),k:o.length,w:o.filter(x=>x.e>0).length}));if(!d.length){el.innerHTML=`<div class="vuoto">Nessuna operazione</div>`;return}
+W(el,w=>{const H=196,mx=Math.max(...d.map(x=>x.v),0),mn=Math.min(...d.map(x=>x.v),0),su=24,gi=H-(mn<0?46:24),y=v=>gi-(v-mn)/(mx-mn||1)*(gi-su),b=w/d.length,L=Math.min(46,b-8);
+el.innerHTML=`<svg viewBox="0 0 ${w} ${H}" height="${H}" role="img" aria-label="Guadagno di ogni giorno">`+d.map((x,i)=>{const c=b*i+b/2,y0=y(0),y1=y(x.v),h=Math.max(Math.abs(y1-y0),2),up=x.v>=0;return`<g data-gio="${x.g}" style="cursor:pointer"><rect x="${b*i}" width="${b}" height="${H}" fill="transparent"/><rect x="${c-L/2}" y="${up?y0-h:y0}" width="${L}" height="${h}" rx="4" fill="var(--${up?"ok":"ko"})"/><text x="${c}" y="${up?y0-h-7:y0+h+15}" text-anchor="middle" style="font-weight:600;fill:var(--ink)">${eur(x.v,1,0).replace(" €","")}</text><text x="${c}" y="${H-5}" text-anchor="middle">${corto(x.g)}</text></g>`}).join("")+`<line x1="0" x2="${w}" y1="${y(0)}" y2="${y(0)}" stroke="var(--sec)"/></svg>`;
+el.querySelectorAll("g").forEach((g,i)=>{g.onpointermove=e=>tip(e,`<b>${lungo(d[i].g)}</b><br>${eur(d[i].v,1)}, ${d[i].w}/${d[i].k} vinte`);g.onpointerleave=()=>tip()})})}
+function barre(s,w,H,x,mez,sc){const b=Math.max(w/106-1,1.2);let o="",f=null;s.forEach((m,i)=>{if(m[3]){const k=s[i+1]?.[0]??m[0]+1;o+=`<rect x="${x(m[0])}" y="0" width="${Math.max(x(k)-x(m[0]),1)}" height="${H}" fill="var(--fermo)"/>`;return}const d=m[1]-m[2],h=Math.min(Math.abs(d)/sc,1)*mez;if(h>.4)o+=`<rect x="${x(m[0])}" y="${d>0?mez-h:mez}" width="${b}" height="${h}" rx="${Math.min(1.5,b/2)}" fill="var(--${d>0?"casa":"osp"})"/>`});return o}
+const scala=s=>Math.max(30,Math.min(60,...[Math.max(0,...s.map(m=>Math.abs(m[1]-m[2])))]));
+function mini(s){return`<svg class="mini" viewBox="0 0 300 36" preserveAspectRatio="none" aria-hidden="true">${barre(s,300,36,m=>m/106*300,18,scala(s))}<line x1="0" x2="300" y1="18" y2="18" stroke="var(--pista)" vector-effect="non-scaling-stroke"/></svg>`}
+function spinta(el,p,ops){W(el,w=>{const B=170,H=B+46,x=m=>8+m/106*(w-16),M=B/2;let s=`<g transform="translate(0,14)">`+barre(p.s,w-16,B,x,M,scala(p.s))+`<line x1="8" x2="${w-8}" y1="${M}" y2="${M}" stroke="var(--sec)" opacity=".5"/>`;
+for(const g of p.gol){const c=g[1]?"osp":"casa",y=g[1]?B-4:4;s+=`<line x1="${x(g[0])}" x2="${x(g[0])}" y1="4" y2="${B-4}" stroke="var(--ink)" stroke-dasharray="3 4" opacity=".6"/><circle cx="${x(g[0])}" cy="${y}" r="7" fill="var(--${c})" stroke="var(--carta)" stroke-width="2"/>`}
+s+="</g>";let pre=-99;for(const g of p.gol){const a=x(g[0]);if(a-pre<24)continue;pre=a;s+=`<text x="${Math.min(Math.max(a,14),w-14)}" y="9" text-anchor="middle" style="fill:var(--ink);font-weight:600">${g[3]}</text>`}
+ops.forEach((o,i)=>{const a=x(xm(o.da)),b=o.a==null?w-8:x(xm(o.a));s+=`<rect x="${a}" y="${B+16+i*8}" width="${Math.max(b-a,4)}" height="6" rx="3" fill="var(--${o.mia?"io":"sim"})"/>`});
+for(const[m,t]of[[0,"0'"],[22.5,""],[47.5,"int."],[100,"90'"]])if(t)s+=`<text x="${x(m)}" y="${H-1}" text-anchor="${m?m>90?"end":"middle":"start"}">${t}</text>`;
+el.innerHTML=`<svg viewBox="0 0 ${w} ${H}" height="${H}" role="img" aria-label="Spinta minuto per minuto">${s}</svg>`;const g=el.firstChild;g.onpointermove=e=>{const m=(e.clientX-g.getBoundingClientRect().left-8)/(w-16)*106,v=p.s.reduce((a,b)=>Math.abs(b[0]-m)<Math.abs(a[0]-m)?b:a,p.s[0]);v&&tip(e,`${v[0]<=50?Math.min(v[0],45):v[0]-5}'<br>${v[3]?"dati fermi":`${esc(p.casa)} <b>${v[1]}</b><br>${esc(p.ospite)} <b>${v[2]}</b>`}`)};g.onpointerleave=()=>tip()})}
+function quota(el,p,ops,ban){const pt=p.q(ban);if(pt.length<2){el.innerHTML=`<div class="vuoto">Quota non raccolta</div>`;return}W(el,w=>{const H=132,v=pt.map(a=>a[1]),lo=Math.log(Math.min(...v,LIM)/1.15),hi=Math.log(Math.max(...v,LIM)*1.2),x=m=>8+m/106*(w-16),y=a=>H-20-(Math.log(a)-lo)/(hi-lo)*(H-34);
+let d="",pr=-99;for(const a of pt){d+=(a[0]-pr>3&&!(pr<=50&&a[0]>=50)?"M":"L")+x(a[0]).toFixed(1)+","+y(a[1]).toFixed(1);pr=a[0]}d="M"+d.slice(1);
+let s=`<line x1="8" x2="${w-8}" y1="${y(LIM)}" y2="${y(LIM)}" stroke="var(--sec)" stroke-dasharray="5 4"/><text x="${w-8}" y="${y(LIM)-5}" text-anchor="end">limite ${LIM}</text><path d="${d}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>`;
+for(const o of ops){const c=o.mia?"io":"sim",pu=(m,a)=>{const X=x(xm(m)),Y=y(a),fin=X>w-60;s+=`<circle cx="${X}" cy="${Y}" r="6" fill="var(--${c})" stroke="var(--carta)" stroke-width="2"/><text x="${X+(fin?-10:0)}" y="${Y-11<10?Y+20:Y-11}" text-anchor="${fin?"end":"middle"}" style="fill:var(--ink);font-weight:600">${n(a)}</text>`};if(!o.mia||ops.length==1){if(o.q)pu(o.da,o.q);if(o.qu&&o.a!=null)pu(o.a,o.qu)}}
+for(const[m,t]of[[0,"0'"],[47.5,"int."],[100,"90'"]])s+=`<text x="${x(m)}" y="${H-3}" text-anchor="${m?m>90?"end":"middle":"start"}">${t}</text>`;
+el.innerHTML=`<svg viewBox="0 0 ${w} ${H}" height="${H}" role="img" aria-label="Quota per bancare">${s}</svg>`;const g=el.firstChild;g.onpointermove=e=>{const m=(e.clientX-g.getBoundingClientRect().left-8)/(w-16)*106,a=pt.reduce((a,b)=>Math.abs(b[0]-m)<Math.abs(a[0]-m)?b:a);tip(e,`${a[0]<=50?Math.min(a[0],45):a[0]-5}'<br>quota <b>${n(a[1])}</b>`)};g.onpointerleave=()=>tip()})}
 
-  const teoriche = simulate.filter(o => leva.get(o.id).profitto !== null);
-  const nel = teoriche.filter(o => nelPeriodo(o.chiusa_at, periodo, adesso));
-  const vereChiuse = dati.vere.filter(v => v.chiusa_at && v.risultato !== null);
-  const vereNel = vereChiuse.filter(v => nelPeriodo(v.chiusa_at, periodo, adesso));
-  const ultima = [...vereChiuse].sort((a, b) => Date.parse(a.chiusa_at) - Date.parse(b.chiusa_at)).pop();
-  const avvisi = guardare.filter(a => nelPeriodo(a.inviato_at, periodo, adesso));
-  const conta = r => avvisi.filter(a => a.risposta === r).length;
-  const somma = (righe, f) => due(righe.reduce((s, x) => s + f(x), 0));
-  const serie = (righe, quando, valore) => {
-    let totale = 0;
-    return [...righe].sort((a, b) => Date.parse(quando(a)) - Date.parse(quando(b)))
-      .map(x => ({quando: Date.parse(quando(x)), valore: totale = due(totale + valore(x))}));
-  };
-  // quota media d'ingresso, tempo medio a mercato e capitale impegnato insieme, sulle operazioni entrate nel periodo (29/12/2026)
-  const media = valori => valori.length ? valori.reduce((t, x) => t + x, 0) / valori.length : null;
-  const insieme = tratti => {   // [inizio, fine, euro]: il massimo impegnato nello stesso momento, intervallo compreso
-    const passi = tratti.flatMap(([da, a, soldi]) => [[da, soldi], [Math.max(a, da), -soldi]]).sort((x, y) => x[0] - y[0] || x[1] - y[1]);
-    let ora = 0, massimo = 0;
-    for (const passo of passi) { ora += passo[1]; massimo = Math.max(massimo, ora); }
-    return tratti.length ? due(massimo) : null;
-  };
-  const c = v => v !== null && v !== undefined;
-  const simNel = simulate.filter(o => nelPeriodo(o.created_at, periodo, adesso));
-  const vereOp = dati.vere.filter(v => v.tipo !== "correzione" && nelPeriodo(v.aperta_at || v.created_at, periodo, adesso));
-  const datiSim = {
-    quota: media(simNel.map(o => Number(o.quota_ingresso)).filter(q => q > 1)),
-    tempo: media(simNel.filter(o => o.chiusa_at).map(o => c(o.minuti_gioco) ? Number(o.minuti_gioco) : o.minuto_uscita - o.minuto_ingresso).filter(Number.isFinite)),
-    insieme: insieme(simNel.map(o => [Date.parse(o.created_at), o.chiusa_at ? Date.parse(o.chiusa_at) : adesso, leva.get(o.id).cassa]))};
-  const regNel = rifatte.filter(o => nelPeriodo(o.created_at, periodo, adesso));
-  const datiRegole = {   // gli stessi tre dati della simulazione, sullo storico rifatto con tutte le regole
-    quota: media(regNel.map(o => Number(o.quota_ingresso)).filter(q => q > 1)),
-    tempo: media(regNel.filter(o => o.chiusa_at).map(o => c(o.minuti_gioco) ? Number(o.minuti_gioco) : o.minuto_uscita - o.minuto_ingresso).filter(Number.isFinite)),
-    insieme: insieme(regNel.map(o => [Date.parse(o.created_at), o.chiusa_at ? Date.parse(o.chiusa_at) : adesso, levaRegole.get(o.id).cassa]))};
-  const datiVere = {
-    quota: media(vereOp.map(v => Number(v.quota)).filter(q => q > 1)),
-    tempo: media(vereOp.filter(v => c(v.minuti_gioco)).map(v => Number(v.minuti_gioco))),
-    insieme: insieme(vereOp.map(v => [Date.parse(v.aperta_at || v.created_at), Date.parse(v.uscita_at || v.chiusa_at) || adesso, Number(v.responsabilita) || Number(v.cassa_prima) || 0]))};
-  return {
-    schede, datiSim, datiVere, datiRegole, errori,
-    regole: {righe: righeRegole, cassa: due(CASSA_INIZIALE + chiuseRegole.reduce((t, o) => t + levaRegole.get(o.id).profitto, 0)),
-             guadagno: due(righeRegole.reduce((t, r) => t + (r.profitto || 0), 0)), vinte: righeRegole.filter(r => r.profitto > 0).length,
-             chiuse: righeRegole.filter(r => r.profitto !== null).length},
-    cassaVera: ultima ? Number(ultima.cassa_dopo) : CASSA_INIZIALE, vereInTutto: dati.vere.length,
-    cassaTeorica: due(CASSA_INIZIALE + somma(teoriche, o => leva.get(o.id).profitto)),
-    teorico: somma(nel, o => leva.get(o.id).profitto), teoriche: nel.length, teoricheVinte: nel.filter(o => leva.get(o.id).profitto > 0).length,
-    effettivo: somma(vereNel, v => Number(v.risultato)), effettive: dati.vere.filter(v => nelPeriodo(v.aperta_at || v.created_at, periodo, adesso)).length,
-    avvisi: {tutti: avvisi.length, entro: conta("entro"), no: conta("no"), tardi: conta("troppo_tardi"), senza: conta(null)},
-    serieTeorica: serie(nel, o => o.chiusa_at, o => leva.get(o.id).profitto),
-    serieEffettiva: serie(vereNel, v => v.chiusa_at, v => Number(v.risultato)),
-    serieRegole: serie(chiuseRegole.filter(o => nelPeriodo(o.created_at, periodo, adesso)), o => o.chiusa_at, o => levaRegole.get(o.id).profitto),
-    // il giorno più recente in cima; dentro il giorno dalla prima all'ultima partita (Maurizio, 29/12/2026)
-    partite: dati.partite.filter(p => nelPeriodo(p.inizio, periodo, adesso))
-      .sort((a, b) => giorno(b.inizio).localeCompare(giorno(a.inizio)) || Date.parse(a.inizio) - Date.parse(b.inizio) || a.casa.localeCompare(b.casa))
-      .map(p => ({partita: p, risultato: risultati.get(p.id) || dati.inCorso[p.id] || null,
-                  avvisi: guardare.filter(a => a.partita_id === p.id).length,
-                  operazioni: simulate.filter(o => o.partita_id === p.id).length + dati.vere.filter(v => v.partita_id === p.id).length})),
-    troppeRighe: Object.keys(dati.piene || {}),
-  };
-}
-
-/** Come è uscita un'operazione teorica, in due parole. */
-function uscita(o) {
-  if (!o.chiusa_at) return "aperta";
-  return (o.quota_uscita ? "uscita al " + o.minuto_uscita + "' a " + numero(o.quota_uscita) : "chiusa al " + o.minuto_uscita + "'")
-       + (o.motivo_uscita ? ", " + o.motivo_uscita : "");
-}
-function risposta(avviso) {
-  if (!avviso) return "nessun avviso";
-  return "avviso al " + avviso.minuto + "': " + (RISPOSTE[avviso.risposta] || "senza risposta");
-}
-function favorita(p) {
-  const lato = {casa: 0, ospite: 1}[p.lato_favorita];
-  if (lato === undefined) return "equilibrata";
-  const quota = Array.isArray(p.quote_1x2) ? p.quote_1x2[lato * 2] : null;
-  return "favorita " + [p.casa, p.ospite][lato] + (quota ? " " + numero(quota) : "") + (p.favorita_al_limite ? " (al limite)" : "");
-}
-function stato(r) {
-  if (!r) return "non iniziata";
-  if (FINITE.includes(r.stato)) return "finita";
-  if (r.stato === "HT") return "intervallo";
-  return r.minuto ? r.minuto + "'" : "in corso";
-}
-/** Per il grafico della quota: [minuto disegnato, quota a cui si banca] per ogni lettura giocata. */
-function serieQuota(letture, voce) {
-  const punti = [];
-  for (const r of letture) {
-    const banca = r.quote && r.quote[voce] && r.quote[voce].banca;
-    if (!banca || !banca.length || r.minuto === null || r.stato === "HT") continue;
-    punti.push([Math.min(r.minuto + (r.recupero || 0), r.stato === "1H" ? 50 : 100) + (r.stato === "1H" ? 0 : 5), Number(banca[0][0])]);
-  }
-  return punti;
-}
+// --- viste
+/** Quota media, tempo medio a mercato e massimo impegnato nello stesso momento. */
+function medie(l){const m=v=>v.length?v.reduce((a,b)=>a+b,0)/v.length:null,passi=l.flatMap(o=>[[T(o.quando),o.imp||0],[Math.max(Math.min(F(o),ADESSO),T(o.quando)),-(o.imp||0)]]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);let ora=0,mx=0;for(const p of passi){ora+=p[1];mx=Math.max(mx,ora)}
+return{q:m(l.map(o=>o.q).filter(q=>q>1)),t:m(l.map(o=>o.gioco).filter(g=>g!=null)),i:l.length?mx:null}}
+function pan(){const R=FONTI.regole.filter(o=>nel(o.quando)),M=FONTI.mie.filter(o=>nel(o.quando)),C=CORR.filter(o=>nel(o.quando)),cm=CASSA_VERA,cr=due(CASSA+som(FONTI.regole)),vin=l=>l.filter(o=>o.e>0).length,chi=l=>l.filter(o=>o.e!=null).length,mR=medie(R),mM=medie(M);
+const AV=AVV.filter(a=>nel(a.inviato_at)),ri=[["Entro","entro","var(--ok)"],["No","no","var(--ink)"],["Troppo tardi","troppo_tardi","var(--io)"],["Senza risposta",null,"var(--pista)"]].map(([t,k,c])=>[t,AV.filter(a=>(a.risposta??null)===k).length,c]);
+const cas=(t,c,v,l,k)=>`<div class="cassa ${k}" style="--t:var(--${c})"><div class="n"><i></i>${t}</div><b>${eur(v)}</b><div class="d ${col(som(l))}">${l.length?eur(som(l),1):"ferma"} <span>${quale()}</span></div></div>`;
+const st=["Goleada","Risultato Esatto"].map(s=>{const l=R.filter(o=>o.str==s);return`<div class="strat"><div class="su">${pil(s)}<span class="e ${col(som(l))}">${l.length?eur(som(l),1):"–"}</span></div><div class="esiti">${l.map(o=>{const p=PP.get(o.pid);return`<button data-op="${o.id}" class="${o.e==null?"ap":o.e>0?"":"p"}" title="${esc(p.casa+" - "+p.ospite)} ${soldi(o.e)}" aria-label="${esc(p.casa+" - "+p.ospite)} ${soldi(o.e)}">${o.e==null?"·":o.e>0?"":"×"}</button>`}).join("")}</div><div class="pic">${l.length?`${vin(l)}/${chi(l)} vinte · quota media ${n(l.reduce((a,o)=>a+(o.q||0),0)/l.length)}`:"nessuna operazione"}</div></div>`}).join("");
+const ug=perGiorno(R,o=>gg(o.quando))[0];
+$("#main").innerHTML=cima("Panoramica","pan")+`<section class="banda"><div class="casse">${cas("Cassa reale","io",cm,[...M,...C],"")}${cas("Con tutte le regole","sim",cr,R,"due")}</div><div id="g1"></div></section>
+<button class="card stri" data-vai="blo"><span><b>Blocco ${BL.b+1} di 5</b> <span class="sec">simulazione</span></span><span class="bar"><span class="fa" style="width:${Math.max(0,Math.min(100,(BL.cap-PIANO[BL.b][0]/2)/(PIANO[BL.b][1]-PIANO[BL.b][0]/2)*100))}%"></span></span><span class="va"><b>${eur(BL.cap,0,0)}</b> <span class="sec">di ${eur(PIANO[BL.b][1],0,0)}</span></span></button>
+<div class="tre"><section class="card"><div class="tit"><h2>Giorno per giorno</h2>${q("giorni")}<span class="dx ${col(som(R))}">${R.length?eur(som(R),1,0):""}</span></div><div id="g2"></div></section>
+<section class="card"><div class="tit"><h2>Strategie</h2>${q("strat")}</div>${st}</section>
+<div class="pila"><section class="card"><div class="tit"><h2>Le tue risposte</h2>${q("avv")}<span class="dx">${AV.length} avvisi</span></div>${AV.length?`<div class="risp">${ri.filter(r=>r[1]).map(r=>`<i style="flex:${r[1]};background:${r[2]}"></i>`).join("")}</div><div class="leg">${ri.map(r=>`<div><i style="background:${r[2]}"></i>${r[0]}<b>${r[1]}</b></div>`).join("")}</div>`:`<div class="vuoto">Nessun avviso</div>`}</section>
+<section class="card"><div class="tit"><h2>In media</h2>${q("medie")}</div><div class="med"><span></span><em>Tu</em><em>Regole</em>${[["Quota",x=>x.q==null?"–":n(x.q)],["Tempo a mercato",x=>x.t==null?"–":Math.round(x.t)+"'"],["Insieme",x=>x.i==null?"–":eur(x.i,0,0)]].map(([t,f])=>`<span>${t}</span><b>${f(mM)}</b><b>${f(mR)}</b>`).join("")}</div></section></div></div>
+${ug?`<div class="sez"><h2>Ultima giornata</h2>${q("ope")}<button class="sec" data-vai="ope" style="margin-left:auto;min-height:44px;font-weight:500">Tutte ›</button></div><div class="righe">${ug[1].map(riga).join("")}</div>`:""}`;
+andamento($("#g1"),R,[...M,...C]);giorni($("#g2"),R)}
+function lista(){return FONTI[S.fonte].filter(o=>nel(o.quando)&&(!S.str||o.str==S.str)&&(!S.es||(S.es=="v"?o.e>0:o.e<0))&&(!S.gio||gg(o.quando)==S.gio))}
+function ope(){const l=lista(),tuttiG=perGiorno(l,o=>gg(o.quando)),g=tuttiG.slice(0,7+S.piu),ch=l.filter(o=>o.e!=null),err=S.fonte=="vivo"?ERRORI.filter(o=>nel(o.quando)):[];if(!l.some(o=>o.id==S.sel))S.sel=g[0]?.[1].at(0).id??null;
+$("#main").innerHTML=cima("Operazioni","ope")+`<div class="cima" style="margin-top:-4px">${seg("fonte",S.fonte,[["regole","Tutte le regole"],["vivo","Dal vivo"],["mie","Le mie"]])}<div class="chips">${[["str","Goleada","Goleada"],["str","Risultato Esatto","Risultato Esatto"],["es","v","Vinte"],["es","p","Perse"]].map(([k,v,t])=>`<button data-chip="${k}" data-v="${v}" aria-pressed="${S[k]==v}">${PI[v]?`<i class="pu-${PI[v]}"></i>`:""}${t}</button>`).join("")}</div>${S.gio?`<button class="togli" data-set="gio" data-v="">Solo ${corto(S.gio)} ×</button>`:""}</div>
+<div class="ope"><div>${g.length?g.map(([d,o])=>`<div class="gio"><span style="display:inline-block">${lungo(d)[0].toUpperCase()+lungo(d).slice(1)}</span><span class="sec">${o.filter(x=>x.e>0).length}/${o.filter(x=>x.e!=null).length} vinte</span><span class="e ${col(som(o))}">${eur(som(o),1)}</span></div><div class="righe">${o.map(riga).join("")}</div>`).join(""):`<div class="card vuoto">Nessuna operazione</div>`}${altri(tuttiG.length-g.length)}${err.length?`<div class="sez"><h2>Errori tolti</h2>${q("err")}<span class="sec">${err.length}</span></div><div class="righe">${err.map(o=>{const p=PP.get(o.pid);return`<button class="erx" data-pa="${o.pid}"><b>${esc(p.casa)} - ${esc(p.ospite)}</b><s>${soldi(o.e)}</s><span class="sec">${corto(gg(o.quando))} · ${pil(o.str)} banca ${esc(cosa(o,p))}, ${o.da}' a ${n(o.q)}</span><span>${esc(o.tolta)}</span></button>`}).join("")}</div>`:""}</div><aside class="lato card" id="lato"></aside></div>`;
+if(S.sel&&largo())dett($("#lato"),trova(S.sel).pid,S.sel)}
+const altri=k=>k>0?`<button class="togli altri" data-piu>Altri ${k} ${k==1?"giorno":"giorni"}</button>`:"";
+const trova=id=>Object.values(FONTI).flat().find(o=>o.id==id);
+// dati di prima della partita
+const stelle=(v,c)=>`<span class="ste" role="img" aria-label="${v}/5">${[1,2,3,4,5].map(i=>`<i style="background:var(--${i<=v?c:"pista"})"></i>`).join("")}</span>`;
+// n quadratini su m, del colore chiesto
+const quadri=(v,m,c)=>`<span class="qd" style="max-width:${m*16}px" aria-hidden="true">${Array.from({length:m},(_,i)=>`<i${i<v?` style="background:var(--${c})"`:""}></i>`).join("")}</span>`;
+function prima(p,tutto){const e=p.pre,g=e.g,k=(i,j)=>g[i]?.[j]==null?"–":n(g[i][j],1),po=i=>e.p[i]?e.p[i][0]+"ª":"–",di=(i,j)=>g[i]?.[0]?`<span class="fr">${g[i][j]}/${g[i][0]}</span>${quadri(g[i][j],g[i][0],i?"osp":"casa")}`:"–";
+const R=[["Quota",p.quote?n(p.quote[0]):"–",p.quote?n(p.quote[2]):"–",p.quote?"Quota (X "+n(p.quote[1])+")":"Quota"],["Classifica",po(0),po(1)],["Gol fatti",k(0,1),k(1,1)],["Gol subiti",k(0,2),k(1,2)]];
+if(tutto)R[1]=["Classifica",e.p[0]?po(0)+" di "+e.p[0][1]:"–",e.p[1]?po(1)+" di "+e.p[1][1]:"–"],R.push(["2 o più gol",di(0,3),di(1,3)],["Senza segnare",di(0,4),di(1,4)],["Gol previsti",e.a[0]==null?"–":n(e.a[0]),e.a[1]==null?"–":n(e.a[1])]);
+const Q=R.filter(r=>r[1]!="–"||r[2]!="–");if(!Q.length&&!e.v.length)return"";
+return`<div class="pre${tutto?" gr":""}">${Q.map(([t,a,b,m])=>`<b>${a}</b><em>${m||t}</em><b>${b}</b>`).join("")}</div>${e.v.length?`<div class="voti">${[...e.v].sort((a,b)=>b[2]-a[2]).map(([s,l,v])=>`<div><span>${s=="goleada"?"Goleada "+esc(l?p.ospite:p.casa):"Risultato Esatto"}</span>${v?stelle(v,PI[s]):'<span class="sec">dati scarsi</span>'}</div>`).join("")}</div>`:""}${tutto&&e.t?`<div class="vp"><span>Voto partita</span><b>${e.t}</b>${quadri(...e.t.split("/").map(Number),"ink")}</div>`:""}`}
+function scheda(p){const v=LIVE.get(p.id),st=p.r[0],gol=p.r.slice(1),ns=st=="NS",sc=!v&&!ns&&!["FT","AET","PEN"].includes(st),o=FONTI.regole.filter(o=>o.pid==p.id),f=p.lato=="casa"?0:p.lato=="ospite"?1:-1,s=CAMPO.get(p.id)||[];
+return`<button class="pa" data-pa="${p.id}"><div class="al"><span>${esc(p.campionato)}</span><span class="mi ${v?"v":""}">${v?(st=="HT"?"intervallo":v.minuto==null?"in corso":v.minuto+"'"):sc?"dati interrotti":ora(p.inizio)}</span></div><div class="sq ${f==0?"f":""}"><span>${esc(p.casa)}</span>${ns?"":`<b>${gol[0]??"–"}</b>`}</div><div class="sq ${f==1?"f":""}"><span>${esc(p.ospite)}</span>${ns?"":`<b>${gol[1]??"–"}</b>`}</div>${ns||!s.length?"":mini(s)}${o.map(x=>`<div class="so"><i style="background:var(--${PI[x.str]})"></i>Banca ${esc(cosa(x,p))}<span class="e ${col(x.e)}">${x.fine?soldi(x.e):`${x.da}' a ${n(x.q)}`}</span></div>`).join("")}${v||ns?prima(p):""}</button>`}
+// --- blocchi: capitale unico, 5 posti (solo simulazione)
+const POSTI=5,BASE=2500,PIANO=[[2500,5000,2500],[2500,5000,1250],[3750,7500,1875],[5625,11250,2812.5],[8437.5,16875,16875]];
+/** Il capitale dei blocchi sulle operazioni con tutte le regole. Entra chi arriva prima, al massimo 5 insieme (Maurizio,
+ *  02/01/2027); le altre tengono il loro esito, con lo stesso importo. Sotto la metà del blocco, o a piano finito, ci si ferma. */
+function calcolaBlocchi(){let cap=BASE,b=0,fermo="";const ap=[],tutte=[];const chiudi=t=>{for(;;){let i=-1;ap.forEach((x,j)=>{if(F(x)<=t&&(i<0||F(x)<F(ap[i])))i=j});if(i<0)return;cap=due(cap+(ap.splice(i,1)[0].eb||0));if(fermo)continue;if(cap>=PIANO[b][1]){cap=due(cap-PIANO[b][2]);if(b==4)fermo="piano finito";else b++}else if(cap<=PIANO[b][0]/2)fermo="stop"}};
+for(const o of FONTI.regole){chiudi(T(o.quando));const eb=m=>o.e==null||!o.cassa?null:due(o.e/o.cassa*m);if(fermo||ap.length>=POSTI){tutte.push({...o,posto:0,perche:fermo?"dopo lo stop":"fuori dai 5",eb:eb(cap/POSTI)});continue}
+const libero=cap-ap.reduce((s,x)=>s+x.messo,0),messo=due(Math.max(0,Math.min(cap/POSTI,libero))),x={...o,posto:1,ins:ap.length+1,messo,eb:eb(messo)};ap.push(x);tutte.push(x)}chiudi(Number.MAX_VALUE);return{cap,b,fermo,tutte,prel:PIANO.slice(0,b).reduce((s,p)=>s+p[2],0)+(fermo=="piano finito"?PIANO[4][2]:0)}}
+const aperteAl=t=>BL.tutte.filter(o=>T(o.quando)<=t&&F(o)>t);
+function postiOra(){const l=aperteAl(ADESSO),s=l.filter(o=>!o.posto).length,k=l.length-s;return`<section class="card posti"><div class="tit"><h2>Aperte insieme</h2>${quadri(k,5,"sim")}<span class="dx">${k}/5</span></div>${s?`<div class="pic">${s==1?"1 altra":s+" altre"} fuori dai 5</div>`:""}</section>`}
+const barraBl=()=>{const[da,a]=PIANO[BL.b],m=da/2,x=v=>Math.max(0,Math.min(100,(v-m)/(a-m)*100));return`<div class="bar"><div class="fa" style="width:${x(BL.cap)}%"></div><i style="left:${x(da)}%"></i></div><div class="bal"><span>stop<br><b>${eur(m,0,0)}</b></span><span style="left:${x(da)}%">partenza<br><b>${eur(da,0,0)}</b></span><span>obiettivo<br><b>${eur(a,0,0)}</b></span></div>`};
+const som2=l=>due(l.reduce((s,o)=>s+(o.eb||0),0));
+function blo(){const gio=perGiorno(BL.tutte,o=>gg(o.quando)).slice(0,31),d=gio.some(x=>x[0]==S.gb)?S.gb:gio[0]?.[0],l=gio.find(x=>x[0]==d)?.[1]||[],gua=due(BL.cap+BL.prel-BASE),dentro=BL.tutte.filter(o=>o.posto),salt=BL.tutte.length-dentro.length,A=PIANO[BL.b][1];
+$("#main").innerHTML=cima("Blocchi","blo",0)+`<section class="banda bb"><div><div class="cassa" style="--t:var(--sim)"><div class="n"><i></i>Blocco ${BL.b+1} di 5 · simulazione</div><b>${eur(BL.cap)}</b><div class="d ${col(gua)}">${eur(gua,1)} <span>in ${dentro.length} operazioni${BL.prel?`, ${eur(BL.prel,0,0)} già prelevati`:""}</span></div></div></div><div>${barraBl()}<div class="man">${BL.fermo=="stop"?"Fermo: il capitale è sceso sotto la metà":BL.fermo?"Piano finito":`Mancano <b>${eur(due(A-BL.cap),0,0)}</b> all'obiettivo`}</div></div></section>
+<div class="card tutte"><span><b>Tutte le operazioni</b> <span class="sec">${BL.tutte.length}</span></span><b class="${col(som2(BL.tutte))}">${eur(som2(BL.tutte),1)}</b></div>
+<div class="sca">${PIANO.map(([da,a,p],i)=>`<div class="card ${i==BL.b?"ora":i<BL.b?"fat":""}"><h2>${i+1}</h2><div><span>Parte da</span><b>${eur(da,0,0)}</b></div><div><span>Obiettivo</span><b>${eur(a,0,0)}</b></div><div><span>Prelievo</span><b class="ok">${eur(p,0,0)}</b></div></div>`).join("")}</div>
+<section class="card"><div class="tit" style="flex-wrap:wrap"><h2>Operazioni del giorno</h2>${q("posti")}<div class="scorri" style="margin-left:auto">${seg("gb",d,gio.map(x=>[x[0],corto(x[0])]).reverse())}</div></div><div id="g3"></div><div class="tot"><div><span>Tutte</span><em>${l.length} ${l.length==1?"operazione":"operazioni"}</em><b class="${col(som2(l))}">${eur(som2(l),1)}</b></div><div><span>Solo nei 5</span><em>${l.filter(o=>o.posto).length} ${l.filter(o=>o.posto).length==1?"operazione":"operazioni"}</em><b class="${col(som2(l.filter(o=>o.posto)))}">${eur(som2(l.filter(o=>o.posto)),1)}</b></div></div></section>`;
+posti($("#g3"),l)}
+function posti(el,l){l=[...l].sort((a,b)=>T(a.quando)-T(b.quando));
+if(!l.length){el.innerHTML=`<div class="vuoto">Nessuna operazione</div>`;return}
+el.innerHTML=`<div class="psg">${l.map(o=>{const p=PP.get(o.pid);return`<button class="ps ${PI[o.str]}${o.posto?"":" no"}" data-op="${o.id}"><b>${esc(p.casa)} - ${esc(p.ospite)}</b><span>${o.str} Banca ${esc(o.ban=="altro_casa"?p.casa:o.ban=="altro_ospite"?p.ospite:cosa(o,p))}</span><span>${ora(o.quando)} → ${o.fine?ora(o.fine):"in corso"}${o.gioco!=null?` · <b>${Math.round(o.gioco)}'</b>`:""}</span><span class="ins">${o.posto?quadri(o.ins,5,PI[o.str])+"aperte "+o.ins+"/5":o.perche}</span><span class="e ${col(o.eb)}">${soldi(o.eb)}</span></button>`}).join("")}</div>`}
+function campo(){const pr=l=>l.sort((a,b)=>T(a.inizio)-T(b.inizio)||a.casa.localeCompare(b.casa)),l=pr([...LIVE.keys()].map(i=>PP.get(i)).filter(Boolean)),ap=p=>FONTI.regole.some(o=>o.pid==p.id&&!o.fine),A=l.filter(ap),B=l.filter(p=>!ap(p)),N=pr([...PP.values()].filter(p=>!p.sola&&p.r[0]=="NS"&&gg(p.inizio)==gg(ADESSO)));
+const gru=(t,l)=>l.length?`<div class="sez"><h2>${t}</h2><span class="sec">${l.length}</span></div><div class="par">${l.map(scheda).join("")}</div>`:"";
+$("#main").innerHTML=cima("In campo","campo",0)+(l.length?postiOra()+gru("Simulazione dentro",A)+gru(A.length?"Le altre":"Si gioca",B):`<div class="card vuoto">Nessuna partita in corso</div>`)+gru("Più tardi",N);chiediCampo(l.map(p=>p.id))}
+function par(){const tutti=perGiorno([...PP.values()].filter(p=>!p.sola&&nelP(p.inizio)),p=>gg(p.inizio)),g=tutti.slice(0,3+S.piu);
+$("#main").innerHTML=`<div class="cima"><h1>Partite ${q("par")}${az()}</h1>${seg("per",S.per,[["domani","Domani"],...PER])}</div>`+(g.length?g.map(([d,l])=>`<div class="sez"><h2>${d==DOM?"Domani, "+lungo(d):lungo(d)[0].toUpperCase()+lungo(d).slice(1)}</h2><span class="sec">${l.length} ${l.length==1?"partita":"partite"}</span></div><div class="par">${l.sort((a,b)=>T(a.inizio)-T(b.inizio)||a.casa.localeCompare(b.casa)).map(scheda).join("")}</div>`).join("")+altri(tutti.length-g.length):`<div class="card vuoto">${S.per=="domani"?"Le partite di domani compaiono dopo l'analisi":"Nessuna partita"}</div>`);chiediCampo(g.flatMap(x=>x[1]).filter(p=>p.r[0]!="NS").map(p=>p.id))}
+function dett(el,pid,oid){const D=DET.get(pid),base=PP.get(pid);if(!base)return;el.dataset.pid=pid;const p={...base,s:CAMPO.get(pid)||[],st:D?.st,q:D?.q||(()=>[])},s=oid&&trova(oid),sim=(s&&!s.mia?s:null)||FONTI.regole.find(o=>o.pid==pid&&(!s||o.ban==s.ban))||FONTI.vivo.find(o=>o.pid==pid&&(!s||o.ban==s.ban)),ban=(s||sim)?.ban,viva=sim&&FONTI.vivo.find(o=>o.pid==pid&&o.ban==sim.ban),ing=sim?.ing||(viva&&viva.da==sim?.da?viva.ing:null),regola=sim&&FONTI.regole.includes(sim),mia=FONTI.mie.find(o=>o.pid==pid&&o.ban==ban),ops=[sim,mia].filter(Boolean),av=AVV.find(a=>a.partita_id==pid&&a.bancato==ban),R={entro:"Hai risposto: Entro",no:"Hai risposto: No",troppo_tardi:"Troppo tardi"};
+const box=(o,t,c,v)=>`<div><div class="chi" style="--t:var(--${c})"><i></i>${t}</div>${o?`<b class="${col(o.e)}">${soldi(o.e)}</b><div class="pic">${o.da??"?"}'${o.q?" a "+n(o.q):""} → ${o.a!=null?o.a+"'":o.fine?"fine":"in corso"}${o.qu?" a "+n(o.qu):""}</div>${o.punt?`<div class="pic">puntata ${eur(o.punt)}</div>`:""}`:`<div class="vu">${v}</div>`}</div>`;
+const vir=v=>esc(v??0).replace(".",","),num=v=>parseFloat(v)||0,st=p.st?[["Tiri","Total Shots"],["In porta","Shots on Goal"],["Angoli","Corner Kicks"],["Possesso","Ball Possession"],["Gol attesi","expected_goals"]].filter(k=>p.st[k[1]]?.some(v=>v!=null)).map(([t,k])=>{const[a,b]=p.st[k],m=num(a)+num(b)||1;return`<div class="st"><b>${vir(a)}</b><u><i style="width:${num(a)/m*100}%;background:var(--casa)"></i></u><em>${t}</em><u><i style="width:${num(b)/m*100}%;background:var(--osp)"></i></u><b>${vir(b)}</b></div>`}).join(""):"";
+el.innerHTML=`<div class="tab"><div class="pic" style="margin-bottom:8px">${esc(p.campionato)} · ${corto(gg(p.inizio))} ${ora(p.inizio)}</div><div class="pu"><span>${esc(p.casa)}</span><b>${ris(p)}</b><span>${esc(p.ospite)}</span></div>${LIVE.has(pid)?`<div class="pic ko" style="margin-top:6px">${p.r[0]=="HT"?"intervallo":(LIVE.get(pid).minuto??"")+"'"}</div>`:""}</div>
+${ops.length?`<div style="text-align:center;font-weight:600;margin-bottom:12px">${pil((s||sim).str)} banca ${esc(cosa(s||sim,p))}</div><div class="conf">${box(sim,"Simulazione","sim","non entrata")}${box(mia,"Tu","io",av?R[av.risposta]||"Nessuna risposta":"Non entrato")}</div>`:""}
+${p.r[0]=="NS"||senzaCampo?"":`<div class="blo"><div class="tit"><h3>Spinta</h3>${q("spinta")}</div><div class="d1"></div></div>`}${ban?`<div class="blo"><div class="tit"><h3>Quota</h3>${q("quota")}</div><div class="d2"></div></div>`:""}${st?`<div class="blo"><div class="tit"><h3>Statistiche</h3></div>${st}</div>`:""}
+${prima(p,1)?`<div class="blo"><div class="tit"><h3>Prima della partita</h3>${q("prima")}</div>${prima(p,1)}</div>`:""}
+${ing?.motivo?`<details class="blo"><summary>Perché è entrata</summary><div style="margin-bottom:8px">${esc(ing.motivo)}</div><ul>${(ing.controlli||[]).map(c=>`<li>${esc(c)}</li>`).join("")}</ul></details>`:""}${sim?.mot?`<div class="blo"><b style="font-weight:600;font-size:15px">Uscita</b><div>${esc(sim.mot[0].toUpperCase()+sim.mot.slice(1))}</div></div>`:""}${regola&&viva?.da!==sim.da?`<div class="blo"><b style="font-weight:600;font-size:15px">Dal vivo</b><div>${viva?`Era entrata al ${viva.da}'`:"Non era entrata"}</div></div>`:""}${viva?.seg?`<div class="blo"><b style="font-weight:600;font-size:15px">Segnalata</b><div>${esc(viva.seg)}</div></div>`:""}
+${D?.msg?.length?`<details class="blo mes"><summary>Messaggi (${D.msg.length})</summary>${D.msg.map(a=>`<div><span class="sec">${ora(a.inviato_at)}${a.minuto!=null?` · ${a.minuto}'`:""}${a.tipo=="da_guardare"?` · ${RISP[a.risposta]||"nessuna risposta"}`:""}</span><br>${esc(primaRiga(a.testo)||a.tipo)}</div>`).join("")}</details>`:""}`;
+const vuoto=t=>`<div class="vuoto">${t}</div>`,att=!D&&!p.sola;
+if(!el.querySelector(".d1"));else if(p.s.length)spinta(el.querySelector(".d1"),p,ops);else el.querySelector(".d1").innerHTML=vuoto(att?"Carico…":"Spinta non raccolta");if(ban)if(att)el.querySelector(".d2").innerHTML=vuoto("Carico…");else quota(el.querySelector(".d2"),p,ops,ban);
+if(att||(LIVE.has(pid)&&Date.now()-D?.letto>5e4))caricaPartita(pid).then(ok=>{if(el.isConnected&&el.dataset.pid==pid){if(ok)dett(el,pid,oid);else el.querySelectorAll(".d1 .vuoto,.d2 .vuoto").forEach(x=>x.textContent="Non riesco a leggere i dati. Chiudi e riapri.")}})}
+function foglio(pid,oid){const f=$("#foglio");f.innerHTML=`<div class="ch"><h2 tabindex="-1" autofocus>Partita</h2><button class="x" data-x aria-label="Chiudi">×</button></div><div id="fd"></div>`;f.open||f.showModal();f.scrollTop=0;dett($("#fd"),pid,oid)}
+function disegna(){document.querySelector("nav").innerHTML=`<div class="nome">Trading calcio</div>`+VISTE.map(([k,t])=>`<button data-vai="${k}" ${S.vista==k?'aria-current="page"':""}><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg><span>${t}</span>${k=="campo"&&LIVE.size?`<span class="vivo">${LIVE.size}</span>`:""}</button>`).join("")+`<div class="fondo"><span id="letto"></span><button data-az="agg">${ICA.agg}Aggiorna</button><button data-az="esci">${ICA.esci}Esci</button></div>`;tip();({pan,campo,ope,par,blo})[S.vista]();segna()}
+function segna(){const e=$("#letto");if(e)e.textContent=LETTO?"Dati delle "+ora(LETTO):"";$("#errore").hidden=!ERRORE;$("#errore").textContent=ERRORE}
+const largo=()=>matchMedia("(min-width:1181px)").matches;
+document.addEventListener("click",e=>{const b=e.target.closest("[data-q],[data-vai],[data-set],[data-chip],[data-op],[data-pa],[data-gio],[data-x],[data-az],[data-piu]");if(e.target.tagName=="DIALOG")return e.target.close();if(!b)return;const d=b.dataset;
+if(d.q){const h=HELP[d.q];$("#aiuto").innerHTML=`<div class="ch"><h2 tabindex="-1" autofocus>${h[0]}</h2><button class="x" data-x aria-label="Chiudi">×</button></div>${h[1]}`;$("#aiuto").showModal()}
+else if("x" in d)b.closest("dialog").close();else if(d.az)d.az=="agg"?aggiorna(1):esci();else if("piu" in d){S.piu+=7;disegna()}
+else if(d.vai){S.vista=d.vai;S.gio=null;S.piu=0;if(S.per=="domani"&&d.vai!="par")S.per="tutto";disegna();scrollTo(0,0)}
+else if(d.chip){S[d.chip]=S[d.chip]==d.v?"":d.v;disegna()}else if(d.set){S[d.set]=d.v;S.gio=null;S.piu=0;disegna()}else if(d.gio){S.vista="ope";S.fonte="regole";S.str=S.es="";S.gio=d.gio;S.sel=null;disegna();scrollTo(0,0)}
+else if(d.op){if(S.vista=="ope"&&largo()){S.sel=d.op;document.querySelectorAll(".op").forEach(x=>x.setAttribute("aria-current",x.dataset.op==d.op));dett($("#lato"),trova(d.op).pid,d.op);$("#lato").scrollTop=0}else foglio(trova(d.op).pid,d.op)}
+else if(d.pa)foglio(d.pa)});
 
 // --- accesso e letture ----------------------------------------------------------------------------
 let sessione = null;
@@ -342,344 +354,131 @@ async function leggi(tabella, domanda) {
   if (!await entrato()) throw Object.assign(new Error("accesso"), {codice: 401});
   const r = await fetch(INDIRIZZO + "/rest/v1/" + tabella + "?" + domanda,
                         {headers: {apikey: CHIAVE_PUBBLICA, Authorization: "Bearer " + sessione.accesso}});
-  if (r.status === 401) { sessione.scade = 0; ricorda(sessione); }
+  if (r.status === 401 && sessione) { sessione.scade = 0; ricorda(sessione); }
   if (!r.ok) throw Object.assign(new Error("lettura di " + tabella), {codice: r.status});
   return r.json();
 }
-async function caricaTutto(adesso) {
-  const tabelle = {
-    partite: ["trading_partite", "select=id,fixture_id,campionato,inizio,casa,ospite,quote_1x2,lato_favorita,favorita_al_limite&order=inizio.desc"],
-    risultati: ["trading_risultati", "select=partita_id,stato,gol_casa,gol_ospite"],
-    operazioni: ["trading_operazioni", "select=id,partita_id,tipo,operazione,bancato,minuto_ingresso,quota_ingresso,responsabilita,minuto_uscita,quota_uscita,motivo_uscita,profitto,created_at,chiusa_at,ingresso,minuti_gioco,tolta,segnalazione&tipo=eq.simulata&order=created_at.desc"],
-    // lo storico rifatto con tutte le regole in vigore (30/12/2026): il PC lo rimanda intero a ogni cambio di regola
-    regole: ["trading_operazioni", "select=id,partita_id,tipo,operazione,bancato,minuto_ingresso,quota_ingresso,responsabilita,minuto_uscita,quota_uscita,motivo_uscita,profitto,created_at,chiusa_at,minuti_gioco&tipo=eq.regole&order=created_at.desc"],
-    vere: ["trading_operazioni_vere", "select=*&order=created_at.desc"],
-    avvisi: ["trading_avvisi", "select=id,partita_id,tipo,strategia,bancato,inviato_at,minuto,gol_casa,gol_ospite,risposta,codice:dati->>codice&tipo=eq.da_guardare&order=inviato_at.desc"],
-  };
-  const nomi = Object.keys(tabelle);
-  const righe = await Promise.all(nomi.map(n => leggi(tabelle[n][0], tabelle[n][1] + "&limit=" + RIGHE_MASSIME)));
-  const dati = {inCorso: {}, piene: {}};
-  nomi.forEach((n, i) => { dati[n] = righe[i]; if (righe[i].length >= RIGHE_MASSIME) dati.piene[n] = true; });
-  // le partite di oggi senza risultato finale: punteggio e minuto dall'ultima lettura
-  const finite = new Set(dati.risultati.map(r => r.partita_id));
-  const aperte = dati.partite.filter(p => !finite.has(p.id) && Math.abs(adesso - Date.parse(p.inizio)) < 6 * 3600e3 && Date.parse(p.inizio) <= adesso);
-  await Promise.all(aperte.map(async p => {
-    const [ultima] = await leggi("trading_quote", "select=stato,minuto,gol_casa,gol_ospite&partita_id=eq." + p.id + "&order=rilevata_at.desc&limit=1");
-    if (ultima && ultima.gol_casa !== null) dati.inCorso[p.id] = ultima;
-  }));
-  return dati;
-}
-
-// --- disegno --------------------------------------------------------------------------------------
-/** Crea un elemento: il testo passa sempre da qui, mai come HTML. */
-function crea(nome, attributi, ...figli) {
-  const svg = ["svg", "line", "polyline", "circle", "text", "g"].includes(nome);
-  const e = svg ? document.createElementNS("http://www.w3.org/2000/svg", nome) : document.createElement(nome);
-  for (const [k, v] of Object.entries(attributi || {})) if (v !== null && v !== undefined && v !== false) e.setAttribute(k, v === true ? "" : v);
-  for (const f of figli.flat()) if (f !== null && f !== undefined && f !== false) e.append(f);
-  return e;
-}
-const $ = id => document.getElementById(id);
-let periodo = "oggi", dati = null, letto = null;
-
-function disegnaNumeri(m) {
-  const colore = v => v > 0 ? " bene" : v < 0 ? " male" : "";
-  const quando = {oggi: "oggi", ieri: "ieri", "7": "in 7 giorni", mese: "nel mese", tutto: "in tutto"}[periodo];
-  const riga = (nome, valore) => crea("div", {}, crea("span", {}, nome), crea("b", {}, valore === null ? "—" : valore));
-  const modo = (classe, titolo, cosa, cassa, guadagno, sotto, d) => crea("div", {class: "modo " + classe},
-    crea("div", {class: "t"}, crea("i", {class: "pallino"}), titolo), crea("div", {class: "d"}, cosa),
-    crea("div", {class: "e"}, "Cassa adesso"), crea("div", {class: "v"}, euro(cassa)),
-    crea("div", {class: "p" + colore(guadagno)}, euro(guadagno, guadagno !== 0) + " " + quando), crea("div", {class: "s"}, sotto),
-    crea("div", {class: "tre"}, riga("Quota media", d.quota === null ? null : numero(d.quota)),
-         riga("Tempo a mercato", d.tempo === null ? null : Math.round(d.tempo) + "'"),
-         riga("Capitale insieme", d.insieme === null ? null : Math.round(d.insieme).toLocaleString("it-IT") + " €")));
-  const a = m.avvisi;
-  $("numeri").replaceChildren(
-    // In alto, accanto alle operazioni reali, lo storico con tutte le regole di oggi; la simulazione dal vivo
-    // sta nella riga sotto (Maurizio, 30/12/2026).
-    modo("sim", "Con tutte le regole", "simulazione rifatta con le regole di oggi", m.regole.cassa, m.regole.guadagno,
-         m.regole.chiuse ? m.regole.vinte + " su " + m.regole.chiuse + " vinte" : "nessuna chiusa", m.datiRegole),
-    modo("vera", "Operazioni reali", "registrate su Telegram", m.cassaVera, m.effettivo,
-         m.effettive ? m.effettive + (m.effettive === 1 ? " operazione" : " operazioni")
-         : m.vereInTutto ? "nessuna operazione" : "nessuna finora: la cassa si muove quando registri un risultato", m.datiVere),
-    crea("div", {class: "numero largo"}, crea("div", {class: "v"}, "Simulazione dal vivo: " + euro(m.cassaTeorica)),
-         crea("div", {class: "s"}, euro(m.teorico, m.teorico !== 0) + " " + quando + " · "
-           + (m.teoriche ? m.teoricheVinte + " su " + m.teoriche + " vinte" : "nessuna chiusa")
-           + (m.errori.length ? " · " + m.errori.length + (m.errori.length === 1 ? " errore tolto" : " errori tolti") : "")
-           + " · le entrate fatte al momento, con le regole di allora")),
-    crea("div", {class: "numero largo"}, crea("div", {class: "v"}, a.tutti + (a.tutti === 1 ? " avviso" : " avvisi") + " «da seguire» " + quando),
-         crea("div", {class: "s"}, "Entro " + a.entro + " · No " + a.no + " · Troppo tardi " + a.tardi + (a.senza ? " · senza risposta " + a.senza : ""))));
-}
-
-/** «Perché è entrata»: motivo, controlli fatti e campo di quel momento, salvati dal programma all'ingresso. */
-function perche(operazione, partita) {
-  const i = operazione && operazione.ingresso;
-  if (!i || !i.motivo) return null;
-  const c = i.campo, coppia = v => Array.isArray(v) ? v[0] + "-" + v[1] : "n.d.";
-  const campo = c && "Campo negli ultimi " + c.minuti + "'" + (partita ? " (" + partita.casa + " - " + partita.ospite + ")" : "") + ", non usato per decidere: tiri "
-    + coppia(c.tiri) + ", in porta " + coppia(c.porta) + ", angoli " + coppia(c.angoli) + ", spinta " + coppia(c.spinta) + ".";
-  return crea("details", {class: "perche"}, crea("summary", {}, "Perché la simulazione è entrata"), crea("p", {}, i.motivo),
-              crea("ul", {}, (i.controlli || []).map(riga => crea("li", {}, riga))), campo ? crea("p", {class: "campo"}, campo) : null);
-}
-
-/** Le giornate che Maurizio ha aperto o chiuso a mano: restano così anche dopo «Aggiorna». */
-const scelte = new Map();
-/** Un gruppo per giorno, chiudibile (Maurizio, 30/12/2026): aperta solo la giornata più recente, così con un mese
- *  di storico la pagina resta corta. voci: [[giorno «2026-12-29», elemento, euro o null]], già in ordine. */
-function giornate(sezione, voci, uno, tanti, dentro) {
-  const gruppi = new Map();
-  for (const [g, elemento, soldi] of voci) {
-    const gruppo = gruppi.get(g) || gruppi.set(g, {elementi: [], totale: null}).get(g);
-    gruppo.elementi.push(elemento);
-    if (soldi !== null && soldi !== undefined) gruppo.totale = due((gruppo.totale || 0) + soldi);
+/** Tutte le righe di una lettura, a pagine: il database ne restituisce al massimo 1000 per volta. */
+const PAGINA = 1000;
+async function leggiTutte(tabella, domanda) {
+  const righe = [];
+  for (let da = 0; ; da += PAGINA) {
+    const parte = await leggi(tabella, domanda + "&limit=" + PAGINA + "&offset=" + da);
+    righe.push(...parte);
+    if (parte.length < PAGINA) return righe;
   }
-  const recente = [...gruppi.keys()].sort().pop();
-  return [...gruppi].map(([g, gruppo]) => {
-    const chiave = sezione + g, n = gruppo.elementi.length;
-    const aperta = scelte.has(chiave) ? scelte.get(chiave) : g === recente;
-    const scheda = crea("details", {class: "giornata", open: aperta},
-      crea("summary", {}, crea("span", {class: "freccia", "aria-hidden": "true"}, "›"),
-           crea("b", {}, new Date(g + "T12:00").toLocaleDateString("it-IT", {weekday: "long", day: "numeric", month: "long"})),
-           crea("small", {}, n + " " + (n === 1 ? uno : tanti)),
-           gruppo.totale === null ? null : crea("small", {class: gruppo.totale > 0 ? "bene" : gruppo.totale < 0 ? "male" : ""}, euro(gruppo.totale, true))),
-      dentro ? dentro(gruppo.elementi) : gruppo.elementi);
-    scheda.firstChild.addEventListener("click", () => scelte.set(chiave, !scheda.open));   // solo il tocco di Maurizio
-    return scheda;
-  });
+}
+const OPERAZIONE = "id,partita_id,tipo,operazione,bancato,minuto_ingresso,quota_ingresso,responsabilita,minuto_uscita,quota_uscita,motivo_uscita,profitto,created_at,chiusa_at,minuti_gioco";
+let conPrepartita = true;   // la colonna «prepartita» arriva più avanti: finché non c'è si legge senza
+async function leggiPartite() {
+  const campi = "id,campionato,inizio,casa_id,casa,ospite_id,ospite,quote_1x2,lato_favorita,gol_attesi_casa,gol_attesi_ospite";
+  const chiedi = extra => leggiTutte("trading_partite", "select=" + campi + extra + "&order=inizio.desc,id");
+  if (!conPrepartita) return chiedi("");
+  try { return await chiedi(",prepartita"); }
+  catch (e) { if (e.codice !== 400) throw e; conPrepartita = false; return chiedi(""); }
+}
+async function caricaTutto() {
+  const recenti = new Date(Date.now() - 10 * 60e3).toISOString();
+  const [partite, risultati, operazioni, regole, vere, avvisi, letture] = await Promise.all([
+    leggiPartite(),
+    leggiTutte("trading_risultati", "select=partita_id,stato,gol_casa,gol_ospite,gol&order=partita_id"),
+    leggiTutte("trading_operazioni", "select=" + OPERAZIONE + ",ingresso,tolta,segnalazione&tipo=eq.simulata&order=created_at.desc,id"),
+    leggiTutte("trading_operazioni", "select=" + OPERAZIONE + "&tipo=eq.regole&order=created_at.desc,id"),
+    leggiTutte("trading_operazioni_vere", "select=*&order=created_at.desc,id"),
+    leggiTutte("trading_avvisi", "select=partita_id,strategia,bancato,inviato_at,minuto,risposta&tipo=eq.da_guardare&order=inviato_at.desc,id"),
+    // le partite in corso: l'ultima lettura di ognuna negli ultimi dieci minuti
+    leggiTutte("trading_quote", "select=partita_id,stato,minuto,gol_casa,gol_ospite,eventi&rilevata_at=gte." + encodeURIComponent(recenti) + "&order=rilevata_at.desc,id")]);
+  return {partite, risultati, operazioni, regole, vere, avvisi, letture};
 }
 
-function disegnaSchede(m) {
-  if (!m.schede.length) return $("schede").replaceChildren(crea("div", {class: "scheda vuoto"}, "Nessuna operazione in questo periodo."));
-  $("schede").replaceChildren(...giornate("schede", m.schede.map(s => {
-    const p = s.partita, r = s.risultato;
-    const titolo = p ? p.casa + (r && r.gol_casa !== null ? " " + r.gol_casa + "-" + r.gol_ospite + " " : " - ") + p.ospite : (s.nome || "Partita");
-    const t = s.teorica, v = s.vera;
-    const sinistra = !t ? [crea("div", {class: "n"}, "Nessuna"), crea("div", {class: "x"}, "nessuna simulazione su questa operazione")]
-      : [crea("div", {class: "n" + (t.profitto > 0 ? " bene" : t.profitto < 0 ? " male" : "")}, t.profitto === null ? "Aperta" : euro(t.profitto, true)),
-         crea("div", {class: "x"}, "entrata al " + s.minuto + "' a " + numero(s.quota)),
-         t.profitto === null ? null : crea("div", {class: "x"}, uscita(t.operazione)),
-         crea("div", {class: "x"}, "su " + euro(t.cassa) + (t.operazione.minuti_gioco !== null && t.operazione.minuti_gioco !== undefined ? " · " + Math.round(t.operazione.minuti_gioco) + "' a mercato" : ""))];
-    const destra = !v ? [crea("div", {class: "n fermo"}, "Non entrato"), crea("div", {class: "x"}, risposta(s.avviso))]
-      : [crea("div", {class: "n" + (v.risultato > 0 ? " bene" : v.risultato < 0 ? " male" : "")}, v.risultato === null ? "Aperta" : euro(Number(v.risultato), true)),
-         crea("div", {class: "x"}, (v.quota ? "entrato a " + numero(v.quota) : "quota non scritta") + (v.puntata ? " · puntata " + euro(Number(v.puntata)) : "")),
-         v.minuto_uscita !== null && v.minuto_uscita !== undefined && v.risultato !== null
-           ? crea("div", {class: "x"}, "uscito al " + v.minuto_uscita + "'" + (v.quota_uscita ? " a " + numero(v.quota_uscita) : "")) : null,
-         v.cassa_prima ? crea("div", {class: "x"}, "su " + euro(Number(v.cassa_prima)) + (v.minuti_gioco !== null && v.minuti_gioco !== undefined ? " · " + Math.round(v.minuti_gioco) + "' a mercato" : "")) : null];
-    return [giorno(s.quando), crea("div", {class: "scheda"},
-      crea("div", {class: "su"}, crea("b", {}, titolo), crea("span", {}, (p ? p.campionato + " · " : "") + data(s.quando))),
-      crea("div", {class: "cosa"}, crea("span", {class: "chip " + s.strategia}, NOMI[s.strategia] || s.strategia),
-           "banca " + bancato(s.bancato) + (s.variante ? " (" + s.variante + ")" : "")),
-      crea("div", {class: "due"}, crea("div", {}, crea("div", {class: "k sim"}, crea("i", {class: "pallino"}), "Simulazione"), sinistra), crea("div", {}, crea("div", {class: "k vera"}, crea("i", {class: "pallino"}), "Operazione reale"), destra)),
-      t && t.operazione.segnalazione ? crea("div", {class: "segnale"}, crea("b", {}, "Segnalata. "), t.operazione.segnalazione) : null,
-      t ? perche(t.operazione, p) : null), t ? t.profitto : null];
-  }), "operazione", "operazioni"));
-}
-
-const cosa = o => { const [strategia, variante] = STRATEGIE[o.operazione] || [o.operazione, ""];
-  return (NOMI[strategia] || strategia) + " · banca " + bancato(o.bancato) + (variante ? " (" + variante + ")" : ""); };
-const chi = (o, p) => data(o.created_at) + " · " + (p ? p.casa + " - " + p.ospite : "Partita");
-
-/** Gli errori grossi tolti dallo storico: restano qui, con il motivo e il risultato che avevano. */
-function disegnaErrori(m) {
-  if (!m.errori.length) return $("errori").replaceChildren();
-  $("errori").replaceChildren(crea("details", {class: "scheda altre"},
-    crea("summary", {}, m.errori.length + (m.errori.length === 1 ? " errore tolto" : " errori tolti") + " dallo storico"),
-    ...m.errori.map(e => crea("div", {class: "voce"},
-      crea("div", {}, crea("b", {}, chi(e.o, e.partita)), crea("small", {}, cosa(e.o) + " · entrata al " + e.o.minuto_ingresso + "' a " + numero(e.o.quota_ingresso)),
-           crea("small", {}, "Perché è un errore: " + e.o.tolta)),
-      crea("div", {class: "n"}, crea("span", {class: "era"}, e.era === null ? "aperta" : euro(e.era, true)), crea("small", {}, "non conta"))))));
-}
-
-/** Lo storico rifatto con tutte le regole in vigore: una riga per operazione, dalla prima all'ultima. */
-function disegnaRegole(m) {
-  const r = m.regole.righe;
-  if (!r.length) return $("regole").replaceChildren(crea("div", {class: "riquadro vuoto"}, "Con le regole di oggi, nessuna operazione in questo periodo."));
-  // il giorno più recente in cima, come nelle altre sezioni; dentro il giorno dalla prima all'ultima
-  const perGiorno = [...r].sort((a, b) => giorno(b.o.created_at).localeCompare(giorno(a.o.created_at)));
-  $("regole").replaceChildren(...giornate("regole", perGiorno.map(x => [giorno(x.o.created_at), crea("div", {class: "voce"},
-    crea("div", {}, crea("b", {}, chi(x.o, x.partita)), crea("small", {}, cosa(x.o) + " · entrata al " + x.o.minuto_ingresso + "' a " + numero(x.o.quota_ingresso)),
-         crea("small", {}, x.confronto)),
-    crea("div", {class: "n" + (x.profitto > 0 ? " bene" : x.profitto < 0 ? " male" : "")}, x.profitto === null ? "aperta" : euro(x.profitto, true))), x.profitto]),
-    "operazione", "operazioni", elementi => crea("div", {class: "riquadro elenco"}, elementi)));
-}
-
-function scala(minimo, massimo) {   // quattro tacche tonde che contengono i valori
-  const ampiezza = Math.max(massimo - minimo, 1), grezzo = ampiezza / 4, potenza = Math.pow(10, Math.floor(Math.log10(grezzo)));
-  const passo = [1, 2, 2.5, 5, 10].map(x => x * potenza).find(x => x >= grezzo);
-  const basso = Math.floor(minimo / passo) * passo, tacche = [];
-  for (let v = basso; v < massimo + passo - 1e-9; v += passo) tacche.push(due(v));
-  return tacche;
-}
-
-function disegnaAndamento(m) {
-  // Un passo per ogni operazione chiusa, in ordine di chiusura, e non il tempo (Maurizio, 29/12/2026): con le ore
-  // si vedevano lunghe strisce ferme quando non si gioca e tanti puntini attaccati nelle ore piene di partite.
-  // Le stesse due casse dei riquadri in alto (30/12/2026): lo storico con tutte le regole e le operazioni reali.
-  const serie = [["Con tutte le regole", m.serieRegole, "var(--blu)", null, m.regole.guadagno], ["Operazioni reali", m.serieEffettiva, "var(--arancio)", "2 5", m.effettivo]];
-  $("legenda").replaceChildren(...serie.map(([nome, , colore, , totale]) =>
-    crea("span", {}, crea("i", {class: "quadrato", style: "background:" + colore}), nome + " " + euro(totale, totale !== 0))));
-  const punti = serie.flatMap((s, quale) => s[1].map(p => ({...p, quale}))).sort((a, b) => a.quando - b.quando || a.quale - b.quale);
-  if (!punti.length) return $("andamento").replaceChildren(crea("div", {class: "vuoto"}, "Nessuna operazione chiusa in questo periodo."));
-  punti.forEach((p, i) => p.passo = i + 1);
-  const N = punti.length, L = 380, A = 170, sx = 44, dx = 368, su = 20, giu = 140;
-  const tacche = scala(Math.min(0, ...punti.map(p => p.valore)), Math.max(0, ...punti.map(p => p.valore)));
-  const x = passo => sx + passo / N * (dx - sx), y = v => giu - (v - tacche[0]) / (tacche[tacche.length - 1] - tacche[0]) * (giu - su);
-  const svg = crea("svg", {viewBox: "0 0 " + L + " " + A, width: "100%", role: "img",
-    "aria-label": "Profitto cumulato, un passo per ogni operazione chiusa. " + serie.map(s => s[0] + ": " + euro(s[4], true)).join(". ")});
-  for (const v of tacche) {
-    svg.append(crea("line", {x1: sx, x2: dx, y1: y(v), y2: y(v), stroke: v === 0 ? "var(--asse)" : "var(--griglia)", "stroke-width": 1}),
-               crea("text", {x: sx - 6, y: y(v) + 4, "text-anchor": "end"}, Math.round(v) + " €"));
-  }
-  // il passare dei giorni: la data in alto dove comincia ogni giorno e, dal secondo, una riga tratteggiata
-  const giorni = punti.filter((p, i) => i === 0 || giorno(p.quando) !== giorno(punti[i - 1].quando));
-  let ultimaX = -99;
-  for (const p of giorni) {
-    const qui = x(p.passo - 0.5);
-    if (p.passo > 1) svg.append(crea("line", {x1: qui, x2: qui, y1: su - 6, y2: giu, stroke: "var(--asse)", "stroke-width": 1, "stroke-dasharray": "2 3"}));
-    if (qui - ultimaX < 34) continue;   // i giorni con poche operazioni stanno stretti: la data si salta, la riga resta
-    ultimaX = qui;
-    svg.append(crea("text", {x: qui + 3, y: 10, "text-anchor": "start"}, data(p.quando)));
-  }
-  serie.forEach(([, , colore, tratto], quale) => {
-    const valori = punti.filter(p => p.quale === quale);
-    if (!valori.length) return svg.append(crea("line", {x1: sx, x2: dx, y1: y(0), y2: y(0), stroke: colore, "stroke-width": 2.5, "stroke-dasharray": tratto || "0", "stroke-linecap": "round"}));
-    let linea = x(0) + "," + y(0), prima = 0;
-    for (const p of valori) { linea += " " + x(p.passo) + "," + y(prima) + " " + x(p.passo) + "," + y(p.valore); prima = p.valore; }
-    linea += " " + dx + "," + y(prima);
-    svg.append(crea("polyline", {points: linea, fill: "none", stroke: colore, "stroke-width": 2.5, "stroke-linejoin": "round", "stroke-dasharray": tratto}));
-    if (N > 40) return;   // con tante operazioni i pallini si toccano: basta la linea
-    for (const p of valori) svg.append(crea("circle", {cx: x(p.passo), cy: y(p.valore), r: N > 20 ? 3.5 : 4.5, fill: colore, stroke: "var(--carta)", "stroke-width": 2}));
-  });
-  // sotto, il numero dell'operazione: tutte se sono poche, altrimenti a passi tondi
-  const ogni = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].find(s => N / s <= 12) || 1000;
-  for (let n = 1; n <= N; n++) if (n % ogni === 0) svg.append(crea("text", {x: x(n), y: 158, "text-anchor": "middle"}, String(n)));
-  $("andamento").replaceChildren(svg, crea("p", {class: "nota", style: "margin:4px 0 0"},
-    "Ogni " + (N > 40 ? "gradino" : "punto") + " è un'operazione chiusa, in ordine di chiusura" + (giorni.length > 1 ? "; le righe tratteggiate separano i giorni." : ".")));
-}
-
-function rigaPartita(voce) {
-  const p = voce.partita, r = voce.risultato;
-  const punteggio = r && r.gol_casa !== null ? " " + r.gol_casa + "-" + r.gol_ospite + " " : " - ";
-  const quanti = voce.avvisi ? voce.avvisi + (voce.avvisi === 1 ? " avviso" : " avvisi") : "";
-  const corpo = crea("div", {class: "dettaglio"}, crea("div", {class: "vuoto"}, "Carico…"));
-  const scheda = crea("details", {class: "partita"},
-    crea("summary", {}, crea("span", {class: "ora"}, ora(p.inizio)),
-         crea("span", {class: "chi"}, p.casa + punteggio + p.ospite, crea("small", {}, stato(r) + " · " + favorita(p))),
-         crea("span", {class: "quanti"}, quanti), crea("span", {class: "freccia", "aria-hidden": "true"}, "›")), corpo);
-  scheda.addEventListener("toggle", () => { if (scheda.open && !scheda.dataset.letta) { scheda.dataset.letta = "1"; dettaglio(p, corpo, scheda); } });
-  return scheda;
-}
-
-function disegnaPartite(m) {
-  if (!m.partite.length) return $("partite").replaceChildren(crea("div", {class: "scheda vuoto"}, "Nessuna partita seguita in questo periodo."));
-  const blocco = voci => {
-    const vive = voci.filter(v => v.avvisi || v.operazioni), mute = voci.filter(v => !v.avvisi && !v.operazioni);
-    return crea("div", {class: "scheda"}, vive.map(rigaPartita),
-      mute.length ? crea("details", {class: "altre partita"},
-        crea("summary", {}, (vive.length ? "Altre " : "") + mute.length + (mute.length === 1 ? " partita" : " partite") + " senza avvisi né operazioni"),
-        mute.map(rigaPartita)) : null);
-  };
-  $("partite").replaceChildren(...giornate("partite", m.partite.map(voce => [giorno(voce.partita.inizio), voce, null]), "partita", "partite", blocco));
-}
-
-function graficoQuota(punti) {
-  const L = 380, A = 120, sx = 44, dx = 372, su = 12, giu = 96;
-  const valori = punti.map(p => p[1]), basso = Math.min(...valori, QUOTA_MASSIMA) / 1.15, alto = Math.max(...valori, QUOTA_MASSIMA) * 1.15;
-  const x = t => sx + t / 105 * (dx - sx), y = v => giu - (Math.log(v) - Math.log(basso)) / (Math.log(alto) - Math.log(basso)) * (giu - su);
-  const svg = crea("svg", {viewBox: "0 0 " + L + " " + A, width: "100%", role: "img",
-    "aria-label": "Quota a cui si banca, minuto per minuto: da " + numero(valori[0]) + " a " + numero(valori[valori.length - 1])
-                  + ", minima " + numero(Math.min(...valori)) + ", massima " + numero(Math.max(...valori)) + ". Limite degli avvisi " + QUOTA_MASSIMA + "."});
-  svg.append(crea("line", {x1: sx, x2: dx, y1: giu, y2: giu, stroke: "var(--asse)"}),
-             crea("line", {x1: sx, x2: dx, y1: y(QUOTA_MASSIMA), y2: y(QUOTA_MASSIMA), stroke: "var(--secondo)", "stroke-width": 1.5, "stroke-dasharray": "6 4"}),
-             crea("text", {x: dx, y: y(QUOTA_MASSIMA) - 4, "text-anchor": "end"}, "limite " + QUOTA_MASSIMA));
-  for (const v of [Math.min(...valori), Math.max(...valori)]) svg.append(crea("text", {x: sx - 6, y: y(v) + 4, "text-anchor": "end"}, numero(v)));
-  for (const [t, nome] of [[0, "0'"], [47.5, "intervallo"], [95, "90'"]]) svg.append(crea("text", {x: x(t), y: 112, "text-anchor": "middle"}, nome));
-  svg.append(crea("polyline", {points: punti.map(p => x(p[0]) + "," + y(p[1])).join(" "), fill: "none", stroke: "var(--blu)", "stroke-width": 2, "stroke-linejoin": "round"}));
-  return svg;
-}
-
-async function dettaglio(p, corpo, scheda) {
+// --- la spinta minuto per minuto: si chiede solo per le partite che si stanno guardando
+const CAMPO = new Map();
+let senzaCampo = false;   // la tabella «trading_campo» arriva più avanti: finché non c'è non si insiste
+async function leggiCampo(ids) {
+  if (senzaCampo || !ids.length) return false;
   try {
-    const [letture, avvisi] = await Promise.all([
-      leggi("trading_quote", "select=rilevata_at,stato,minuto,recupero,gol_casa,gol_ospite,quote,statistiche&partita_id=eq." + p.id + "&order=rilevata_at.asc&limit=" + RIGHE_MASSIME),
-      leggi("trading_avvisi", "select=tipo,strategia,bancato,inviato_at,minuto,gol_casa,gol_ospite,testo,risposta&partita_id=eq." + p.id + "&tipo=in.(da_guardare,osservazione,evento,gestione)&order=inviato_at.asc")]);
-    const pezzi = [];
+    for (let i = 0; i < ids.length; i += 80) {
+      const gruppo = ids.slice(i, i + 80);
+      const righe = await leggi("trading_campo", "select=partita_id,spinta&partita_id=in.(" + gruppo.join(",") + ")");
+      for (const id of gruppo) if (!CAMPO.has(id)) CAMPO.set(id, []);
+      for (const r of righe) CAMPO.set(r.partita_id, Array.isArray(r.spinta) ? r.spinta : []);
+    }
+    return true;
+  } catch (e) { if (e.codice === 404) senzaCampo = true; return false; }
+}
+let campoLetto = 0;
+async function chiediCampo(ids) {
+  const nuovi = ids.filter(id => !CAMPO.has(id) || (LIVE.has(id) && campoLetto !== LETTO));
+  campoLetto = LETTO;
+  const vista = S.vista;
+  if (await leggiCampo(nuovi) && S.vista === vista && !document.querySelector("dialog[open]")) ridisegna();
+}
+
+// --- una partita aperta: letture, statistiche e messaggi
+const DET = new Map(), RISP = {entro: "Entro", no: "No", troppo_tardi: "Troppo tardi"};
+const primaRiga = testo => String(testo || "").split("\n").map(t => t.replace(/[\u{1F1E6}-\u{1F1FF}]/gu, "").replace(/\*\*/g, "").trim()).filter(Boolean)[0];
+async function caricaPartita(id) {
+  try {
+    const [letture, msg] = await Promise.all([
+      leggiTutte("trading_quote", "select=stato,minuto,recupero,mercato_stato,quote,statistiche&partita_id=eq." + id + "&order=rilevata_at.asc,id"),
+      leggiTutte("trading_avvisi", "select=tipo,inviato_at,minuto,testo,risposta&partita_id=eq." + id + "&tipo=in.(da_guardare,osservazione,evento,gestione)&order=inviato_at.asc,id"),
+      leggiCampo([id])]);
     const ultima = [...letture].reverse().find(r => r.statistiche && r.statistiche.casa && Object.keys(r.statistiche.casa).length);
-    if (ultima) {
-      const s = ultima.statistiche, riga = (nome, chiave) => crea("tr", {}, crea("td", {}, nome), crea("td", {}, (s.casa[chiave] ?? "–") + " - " + ((s.ospite || {})[chiave] ?? "–")));
-      pezzi.push(crea("h3", {}, "Statistiche (" + p.casa + " - " + p.ospite + ")"),
-                 crea("table", {}, riga("Tiri", "Total Shots"), riga("Tiri in porta", "Shots on Goal"), riga("Angoli", "Corner Kicks"), riga("Possesso palla", "Ball Possession")));
-    }
-    const voci = [...new Set([...dati.operazioni.filter(o => o.partita_id === p.id).map(o => o.bancato),
-                              ...avvisi.filter(a => a.tipo === "da_guardare").map(a => a.bancato)])].filter(Boolean);
-    for (const voce of voci) {
-      const punti = serieQuota(letture, voce);
-      if (punti.length > 1) pezzi.push(crea("h3", {}, "Quota per bancare " + bancato(voce)), graficoQuota(punti));
-    }
-    if (avvisi.length) {
-      pezzi.push(crea("h3", {}, "Messaggi"));
-      for (const a of avvisi) {
-        const righe = String(a.testo || "").split("\n").map(t => t.replace(/[\u{1F1E6}-\u{1F1FF}]/gu, "").trim()).filter(Boolean);
-        pezzi.push(crea("div", {class: "avviso"}, crea("small", {}, ora(a.inviato_at) + (a.minuto !== null ? " · " + a.minuto + "'" : "")
-                   + (a.tipo === "da_guardare" ? " · risposta: " + (RISPOSTE[a.risposta] || "nessuna") : "")), crea("div", {}, righe[0] || a.tipo)));
-      }
-    }
-    corpo.replaceChildren(...(pezzi.length ? pezzi : [crea("div", {class: "vuoto"}, "Nessun dato raccolto per questa partita.")]));
-  } catch (e) {
-    delete scheda.dataset.letta;
-    corpo.replaceChildren(crea("div", {class: "vuoto"}, e.codice === 401 ? "Accesso scaduto: ricarica la pagina." : "Non riesco a leggere i dati. Chiudi e riapri la partita per riprovare."));
-  }
+    const st = ultima && Object.fromEntries(["Total Shots", "Shots on Goal", "Corner Kicks", "Ball Possession", "expected_goals"]
+      .map(k => [k, [ultima.statistiche.casa[k], (ultima.statistiche.ospite || {})[k]]]));
+    const serie = new Map();
+    const q = voce => {   // [posizione, quota a cui si banca] per ogni lettura giocata a mercato aperto
+      if (!serie.has(voce)) serie.set(voce, letture.filter(r => ["1H", "2H"].includes(r.stato) && r.minuto !== null && r.mercato_stato === "OPEN" && r.quote?.[voce]?.banca?.length)
+        .map(r => [r.stato === "1H" ? Math.min(r.minuto + (r.recupero || 0), 50) : Math.min(r.minuto + (r.recupero || 0), 100) + 5, Number(r.quote[voce].banca[0][0])]));
+      return serie.get(voce);
+    };
+    DET.set(id, {st, q, msg, letto: Date.now()});
+    return true;
+  } catch (e) { return false; }
 }
 
-function disegna() {
-  if (!dati) return;
-  const m = modello(dati, periodo, Date.now());
-  $("periodi").replaceChildren(...PERIODI.map(([codice, nome]) => {
-    const b = crea("button", {type: "button", "aria-pressed": String(codice === periodo)}, nome);
-    b.addEventListener("click", () => { periodo = codice; disegna(); });
-    return b;
-  }));
-  $("partenza").textContent = euro(CASSA_INIZIALE);
-  disegnaNumeri(m); disegnaSchede(m); disegnaErrori(m); disegnaRegole(m); disegnaAndamento(m); disegnaPartite(m);
-  $("piede").textContent = "Sola lettura: le operazioni si registrano su Telegram. Dati letti alle " + ora(letto) + "."
-    + (m.troppeRighe.length ? " Attenzione: lo storico è più lungo di quanto la pagina legge in una volta (" + m.troppeRighe.join(", ") + ")." : "");
-}
-
-function mostra(quale) { $("accesso").hidden = quale !== "accesso"; $("pagina").hidden = quale !== "pagina"; }
-function avvisa(testo) { $("errore").hidden = !testo; $("errore").textContent = testo || ""; }
-
-async function aggiorna() {
+// --- aggiornamento
+let LETTO = null, ERRORE = "", impronta = "", DATI = null;
+function mostra(quale) { $("#accesso").hidden = quale !== "accesso"; $("#pagina").hidden = quale !== "pagina"; }
+function ridisegna() { const y = scrollY, lato = $("#lato")?.scrollTop; disegna(); scrollTo(0, y); if (lato) $("#lato").scrollTop = lato; }
+async function aggiorna(aMano) {
   try {
-    const nuovi = await caricaTutto(Date.now());
-    dati = nuovi; letto = Date.now(); avvisa(""); mostra("pagina"); disegna();
+    const nuovi = await caricaTutto(), testo = JSON.stringify(nuovi), prima = DATI !== null;
+    LETTO = Date.now(); ERRORE = "";
+    mostra("pagina");
+    // se non è cambiato niente non si ridisegna: chi legge o scorre non viene disturbato. A mezzanotte cambia il giorno.
+    if (testo !== impronta || gg(ADESSO) !== gg(Date.now())) { impronta = testo; DATI = nuovi; prepara(nuovi); prima ? ridisegna() : disegna(); }
+    else segna();
   } catch (e) {
     if (e.codice === 401 && !await entrato()) return mostra("accesso");
     mostra("pagina");
-    avvisa(e.codice === 401 ? "Accesso scaduto: tocca «Aggiorna» per riprovare." : "Non riesco a leggere i dati" + (dati ? ": vedi quelli delle " + ora(letto) + "." : ". Controlla la connessione e tocca «Aggiorna»."));
+    ERRORE = e.codice === 401 ? "Accesso scaduto: tocca Aggiorna per riprovare." : "Non riesco a leggere i dati" + (DATI ? ": vedi quelli delle " + ora(LETTO) + "." : ". Controlla la connessione e tocca Aggiorna.");
+    if (!DATI) { prepara({partite: [], risultati: [], operazioni: [], regole: [], vere: [], avvisi: [], letture: []}); disegna(); }
+    segna();
   }
 }
-
+function esci() {
+  if (sessione) fetch(INDIRIZZO + "/auth/v1/logout", {method: "POST", headers: {apikey: CHIAVE_PUBBLICA, Authorization: "Bearer " + sessione.accesso}}).catch(() => {});
+  ricorda(null); DATI = null; impronta = ""; CAMPO.clear(); DET.clear();
+  $("#main").replaceChildren(); document.querySelectorAll("dialog[open]").forEach(d => d.close()); mostra("accesso");
+}
 async function avvia() {
-  $("accesso").addEventListener("submit", async evento => {
+  $("#accesso").addEventListener("submit", async evento => {
     evento.preventDefault();
-    $("avviso-accesso").textContent = "";
+    $("#avviso-accesso").textContent = "";
     try {
-      await chiedi("token?grant_type=password", {email: $("email").value.trim(), password: $("password").value});
-      $("password").value = "";
+      await chiedi("token?grant_type=password", {email: $("#email").value.trim(), password: $("#password").value});
+      $("#password").value = "";
       await aggiorna();
     } catch (e) {
-      $("avviso-accesso").textContent = e.codice === 400 ? "Email o password non corrette." : e.codice ? "Accesso non riuscito (errore " + e.codice + ")." : "Non riesco a collegarmi. Controlla la connessione.";
+      $("#avviso-accesso").textContent = e.codice === 400 ? "Email o password non corrette." : e.codice ? "Accesso non riuscito (errore " + e.codice + ")." : "Non riesco a collegarmi. Controlla la connessione.";
     }
   });
-  $("aggiorna").addEventListener("click", aggiorna);
-  $("esci").addEventListener("click", () => {
-    if (sessione) fetch(INDIRIZZO + "/auth/v1/logout", {method: "POST", headers: {apikey: CHIAVE_PUBBLICA, Authorization: "Bearer " + sessione.accesso}}).catch(() => {});
-    ricorda(null); dati = null; mostra("accesso");
-  });
-  setInterval(() => { if (dati && !document.hidden && !document.querySelector("#pagina details[open]")) aggiorna(); }, 60e3);
+  const daSolo = () => { if (DATI && !document.hidden && !document.querySelector("dialog[open]") && Date.now() - LETTO > 5e4) aggiorna(); };
+  setInterval(daSolo, 60e3);
+  document.addEventListener("visibilitychange", daSolo);
   if (await entrato()) await aggiorna(); else mostra("accesso");
 }
 document.addEventListener("DOMContentLoaded", avvia);
 </script>
-</body>
-</html>
+</body></html>
