@@ -123,6 +123,14 @@ nav .fondo{display:grid;gap:2px;padding:12px 0 0}nav .fondo>span{padding:0 12px 
 #errore{position:sticky;top:0;z-index:4;background:var(--ko);color:var(--carta);padding:10px 20px;font-size:15px;text-align:center}
 #accesso{width:min(360px,calc(100vw - 32px));margin:12vh auto 0;background:var(--carta);border-radius:18px;padding:24px}#accesso h1{font-size:25px}#accesso p{color:var(--sec);margin:6px 0 0}#accesso label{display:block;font-size:14px;color:var(--sec);margin:16px 0 5px}#accesso input{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--riga);border-radius:10px;padding:11px 12px}#accesso input:focus-visible{outline:2px solid var(--sim)}#accesso button{width:100%;min-height:48px;margin-top:20px;border-radius:11px;background:var(--ink);color:var(--bg);font-weight:600;text-align:center}#avviso-accesso{min-height:22px;margin-top:10px;font-size:14px;color:var(--ko)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.val{background:var(--carta);border-radius:16px;padding:14px 16px 15px;width:100%;display:block;box-shadow:0 0 0 2px var(--io)}.val+.val{margin-top:12px}
+.val .t1{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--sec)}.val .t1 .fa{margin-left:auto;font-weight:600;color:var(--ink)}
+.val .pt{display:flex;justify-content:space-between;gap:12px;margin-top:9px;font-size:16px}.val .pt b{font-weight:600;white-space:nowrap}
+.val .ba{font-size:20px;font-weight:600;line-height:1.25;margin-top:3px}
+.tre{display:grid;grid-template-columns:1fr 1fr 1.35fr;margin-top:12px;background:var(--carta2);border-radius:12px}.tre>div{padding:9px 12px}.tre>div+div{border-left:1px solid var(--riga)}.tre span{display:block;font-size:13px;color:var(--sec)}.tre b{font-size:20px;font-weight:600;white-space:nowrap}
+.val .mini{margin-top:11px;height:36px}.val .pq{font-size:14.5px;margin-top:8px;color:var(--ink)}
+.stt{display:flex;flex-wrap:wrap;gap:8px;margin-top:11px;font-size:14px;font-weight:600}.stt span{border-radius:9px;padding:5px 11px;background:var(--okf);color:var(--ok)}.stt .pi{background:var(--risf);color:color-mix(in srgb,var(--ris) 45%,var(--ink))}.stt .no{background:var(--kof);color:var(--ko)}.stt .po{background:var(--carta2);color:var(--ink);font-weight:500}
+nav .vivo.dv{background:var(--io)}
 </style></head><body>
 <form id="accesso" hidden>
   <h1>Trading calcio</h1>
@@ -154,7 +162,7 @@ const fra=k=>{const d=new Date(ADESSO);d.setDate(d.getDate()+k);return gg(d)};
 const nel=q=>{if(S.per=="domani")return gg(q)==DOM;const g=gg(q),o=gg(ADESSO),i=k=>fra(-k);return S.per=="tutto"||(S.per=="oggi"?g==o:S.per=="ieri"?g==i(1):S.per=="mese"?g.slice(0,7)==o.slice(0,7):g>=i(6)&&g<=o)};
 const nelP=q=>nel(q)||(S.per!="ieri"&&S.per!="oggi"&&gg(q)==DOM);
 const STR={vantaggio_sfavorita:"Risultato Esatto",risultato_sul_tabellone:"Risultato Esatto",goleada:"Goleada",risultato_esatto:"Risultato Esatto"};
-let PP=new Map(),FONTI={regole:[],vivo:[],mie:[]},CORR=[],AVV=[],ERRORI=[],LIVE=new Map(),BL,CASSA_VERA=CASSA;
+let VAL=[],PP=new Map(),FONTI={regole:[],vivo:[],mie:[]},CORR=[],AVV=[],ERRORI=[],LIVE=new Map(),BL,CASSA_VERA=CASSA;
 const norm=o=>({id:o.id,pid:o.partita_id,quando:o.created_at,fine:o.chiusa_at,str:STR[o.operazione]||o.operazione,ban:o.bancato,da:o.minuto_ingresso,a:o.minuto_uscita,q:num0(o.quota_ingresso),qu:num0(o.quota_uscita),mot:o.motivo_uscita,gioco:num0(o.minuti_gioco),ing:o.ingresso,seg:o.segnalazione,tolta:o.tolta,...BL.voce(o)});
 const xr=(m,r)=>m<=45?Math.min(m+(r||0),50):Math.min(m+(r||0),100)+5;
 /** I gol per il grafico: [posizione, lato, minuto, "0-1"]. Un autogol va alla squadra che ne guadagna: se i conti col
@@ -164,7 +172,7 @@ for(const gira of[0,1]){const k=[0,0],l=g.map(e=>{let s=e.squadra_id==p.casa_id?
 /** Dalle righe del database a quello che la pagina mostra. */
 function prepara(R){ADESSO=Date.now();DOM=fra(1);const ris=new Map(R.risultati.map(r=>[r.partita_id,r]));LIVE=new Map();
 for(const l of R.letture){if(LIVE.has(l.partita_id)||ris.has(l.partita_id)||["FT","AET","PEN","NS"].includes(l.stato)||l.gol_casa==null)continue;LIVE.set(l.partita_id,{stato:l.stato,minuto:l.minuto,gol:[l.gol_casa,l.gol_ospite],eventi:l.eventi})}
-PP=new Map(R.partite.map(p=>{const r=ris.get(p.id),v=LIVE.get(p.id),e=p.prepartita||{};return[p.id,{id:p.id,campionato:p.campionato,inizio:p.inizio,casa:p.casa,ospite:p.ospite,quote:Array.isArray(p.quote_1x2)&&p.quote_1x2.length==3?p.quote_1x2:null,lato:p.lato_favorita,
+PP=new Map(R.partite.map(p=>{const r=ris.get(p.id),v=LIVE.get(p.id),e=p.prepartita||{};return[p.id,{id:p.id,fix:p.fixture_id,campionato:p.campionato,inizio:p.inizio,casa:p.casa,ospite:p.ospite,quote:Array.isArray(p.quote_1x2)&&p.quote_1x2.length==3?p.quote_1x2:null,lato:p.lato_favorita,
 pre:{g:e.g||[null,null],p:e.p||[null,null],a:e.a||[num0(p.gol_attesi_casa),num0(p.gol_attesi_ospite)],v:e.v||[],t:e.t||null},
 r:r?[r.stato,r.gol_casa,r.gol_ospite]:v?[v.stato,...v.gol]:[T(p.inizio)>ADESSO?"NS":"?",null,null],
 gol:r?golDi(p,r):v?golDi(p,{gol:(v.eventi||[]).filter(x=>x.tipo=="Goal"&&!/Missed/.test(x.dettaglio||"")),gol_casa:v.gol[0],gol_ospite:v.gol[1]}):[]}]}));
@@ -174,7 +182,16 @@ for(const v of R.vere){const quando=v.avviso_at||v.aperta_at||v.created_at;if(v.
 let pid=v.partita_id;if(!PP.has(pid)){pid="x"+v.id;const[casa,...o]=String(v.partita||"Partita").split(" - ");PP.set(pid,{id:pid,campionato:"",inizio:quando,casa,ospite:o.join(" - "),quote:null,pre:{g:[null,null],p:[null,null],a:[null,null],v:[]},r:["?",null,null],gol:[],sola:1})}
 mie.push({id:v.id,pid,quando,fine:v.chiusa_at?v.uscita_at||v.chiusa_at:null,str:STR[v.strategia]||v.strategia,ban:v.bancato,da:v.minuto_avviso,a:v.minuto_uscita,q:num0(v.quota),qu:num0(v.quota_uscita),e:num0(v.risultato),imp:num0(v.responsabilita)||num0(v.cassa_prima)||0,r:v.risultato!=null&&+(v.responsabilita||v.cassa_prima)>0?v.risultato/(v.responsabilita||v.cassa_prima):null,gioco:num0(v.minuti_gioco)??(v.minuto_uscita!=null&&v.minuto_avviso!=null&&v.chiusa_at?Math.max(0,v.minuto_uscita-v.minuto_avviso):null),punt:num0(v.puntata),mia:1})}
 FONTI={regole:reg.map(norm),vivo:vive.map(norm),mie};for(const k in FONTI)FONTI[k].sort((a,b)=>T(a.quando)-T(b.quando));
-const ch=R.vere.filter(v=>v.chiusa_at&&v.risultato!=null).sort((a,b)=>T(a.chiusa_at)-T(b.chiusa_at)).at(-1);CASSA_VERA=ch?Number(ch.cassa_dopo):CASSA;AVV=R.avvisi}
+const ch=R.vere.filter(v=>v.chiusa_at&&v.risultato!=null).sort((a,b)=>T(a.chiusa_at)-T(b.chiusa_at)).at(-1);CASSA_VERA=ch?Number(ch.cassa_dopo):CASSA;AVV=R.avvisi;scegliAvvisi(R.valuta)}
+// --- avvisi da valutare adesso: ancora senza risposta, mandati da meno di dieci minuti, stesso punteggio
+const DURATA=10,SCARTO=.15;
+function scegliAvvisi(V){const u=new Map();for(const l of V?.letture||[])u.has(l.partita_id)||u.set(l.partita_id,l);
+VAL=(V?.avvisi||[]).filter(a=>{const l=u.get(a.partita_id),e=Date.now()-T(a.inviato_at);return PP.has(a.partita_id)&&!a.risposta&&!/^scaduto/.test(a.nota||"")&&e<DURATA*6e4&&(!l||(l.gol_casa==a.gol_casa&&l.gol_ospite==a.gol_ospite&&!["FT","AET","PEN"].includes(l.stato)))}).map(a=>({...a,let:u.get(a.partita_id)}))}
+function val(a,dentro){const p=PP.get(a.partita_id),l=a.let,q0=Number(a.quota),b=l?.quote?.[a.bancato]?.banca?.[0],aperto=l?.mercato_stato=="OPEN",q=aperto&&b?Number(b[0]):null,max=q=>Math.floor(Number(a.cassa)/(q-1)*100+1e-6)/100,c=q&&q/q0-1,fa=Math.max(0,Math.floor((Date.now()-T(a.inviato_at))/6e4));
+const[k,t]=!l?["po","Aspetto la prossima lettura"]:!aperto?["po","Mercato sospeso"]:!q?["po","Nessuna quota adesso"]:q>LIM?["no","Sopra il limite di "+LIM]:Math.abs(c)<SCARTO-1e-9?["","Ancora buono"]:c>0?["pi","Costa di più"]:["","Costa meno"];
+const g=dentro?"div":"button";return`<${g} class="val" ${dentro?"":`data-pa="${p.id}"`}><div class="t1">${pil(a.strategia)}<span class="fa">${fa?fa==1?"1 minuto fa":fa+" minuti fa":"adesso"}</span></div>${dentro?"":`<div class="pt"><span>${esc(p.casa)} ${a.gol_casa}-${a.gol_ospite} ${esc(p.ospite)}</span><b class="ko">${l?.stato=="HT"?"int.":(l?.minuto??a.minuto)+"'"}</b></div>`}<div class="ba"${dentro?' style="margin-top:9px"':""}>Banca ${esc(cosa({ban:a.bancato},p))}</div><div class="tre"><div><span>Avviso</span><b>${n(q0)}</b></div><div><span>Adesso</span><b>${q?n(q):"–"}</b></div><div><span>Puntata massima</span><b>${eur(max(q||q0))}</b></div></div>${dentro||!CAMPO.get(p.id)?.length?"":mini(CAMPO.get(p.id))}${a.breve?`<div class="pq">${esc(a.breve)}</div>`:""}<div class="stt"><span class="${k}">${t}</span>${q&&q<=LIM&&Number(b[1])<max(q)?`<span class="po">Solo ${eur(Number(b[1]))} a ${n(q)}</span>`:""}</div></${g}>`}
+const daValutare=()=>VAL.length?`<div class="sez"><h2>Da valutare adesso</h2><span class="sec">${VAL.length}</span></div><div>${VAL.map(a=>val(a)).join("")}</div><div style="height:20px"></div>`:"";
+const segno=()=>VAL.length?`<span class="vivo dv" aria-label="${VAL.length} da valutare">${VAL.length}</span>`:LIVE.size?`<span class="vivo">${LIVE.size}</span>`:"";
 const cosa=(o,p)=>({altro_casa:"4+ gol "+(p?p.casa:"casa"),altro_ospite:"4+ gol "+(p?p.ospite:"ospite"),altro_pareggio:"altro pareggio"})[o.ban]||o.ban;
 const PI={"Goleada":"gol","Risultato Esatto":"ris",goleada:"gol",risultato_esatto:"ris"},pil=s=>`<span class="pil ${PI[s]}">${STR[s]||s}</span>`;
 const S={vista:"pan",per:"tutto",conto:"cinque",fonte:"regole",str:"",es:"",sel:null,piu:0};
@@ -187,7 +204,7 @@ grafico:["Andamento della cassa",`<p>Ogni gradino è un'operazione chiusa, in or
 giorni:["Giorno per giorno",`<p>Quanto ha guadagnato o perso ogni giorno la simulazione. Tocca un giorno per vedere le sue operazioni.</p>`],
 strat:["Strategie",`<p>Un quadratino per operazione, dalla prima all'ultima: verde vinta, rosso con la croce persa. Toccalo per aprire la partita.</p><p><b>Goleada</b>: si banca «altro risultato», cioè 4 o più gol di una squadra che vince. <b>Risultato Esatto</b>: si banca 1-0 o 0-1.</p><p>Con poche operazioni le percentuali dicono ancora poco.</p>`],
 avv:["Le tue risposte",`<p>Gli avvisi «da seguire» arrivati su Telegram nel periodo, divisi per il pulsante che hai toccato.</p>`],
-campo:["In campo",`<p>Le barrette sono la spinta minuto per minuto: in alto la squadra di casa, in basso gli ospiti. La fascia grigia vuol dire che i dati erano fermi.</p><p>La stella indica la favorita. Sotto trovi i dati di prima della partita: quote, classifica, medie dei gol in casa e fuori, voto delle strategie.</p>`],
+campo:["In campo",`<p>Le barrette sono la spinta minuto per minuto: in alto la squadra di casa, in basso gli ospiti. La fascia grigia vuol dire che i dati erano fermi.</p><p>«Da valutare adesso» mostra gli avvisi a cui non hai risposto, per dieci minuti: la quota dell'avviso, quella di adesso e se vale ancora. Prima di entrare controlla la quota su Betfair. «Entro» si tocca su Telegram.</p><p>La stella indica la favorita. Sotto trovi i dati di prima della partita: quote, classifica, medie dei gol in casa e fuori, voto delle strategie.</p>`],
 ope:["Operazioni",`<p>La barra è la partita: la parte colorata va dall'<b>ingresso</b> all'<b>uscita</b>, i pallini sono i <b>gol</b>, la tacca è l'intervallo. Sopra trovi minuto e quota. A destra il risultato, quanto ha reso e i minuti a mercato.</p><p><b>Tutte le regole</b>: simulazione rifatta con le regole di oggi. <b>Dal vivo</b>: le entrate fatte al momento, con le regole di allora, senza gli errori tolti. <b>Le mie</b>: quelle che hai registrato tu.</p>`],
 par:["Partite",`<p>In cima le partite di domani, quando l'analisi è già stata fatta; poi quelle seguite nel periodo, sempre dalla prima all'ultima del giorno. Toccane una per vedere spinta, quota e statistiche.</p>`],
 spinta:["Spinta",`<p>Somma tiri, tiri in porta e angoli recenti, e svanisce col passare dei minuti. Verso l'alto spinge la squadra di casa, verso il basso gli ospiti.</p><p>La striscia in basso va dall'ingresso all'uscita: viola la simulazione, arancio tu. I pallini sono i gol.</p>`],
@@ -310,14 +327,14 @@ if(!l.length){el.innerHTML=`<div class="vuoto">Nessuna operazione</div>`;return}
 el.innerHTML=`<div class="psg">${l.map(o=>{const p=PP.get(o.pid);return`<button class="ps ${PI[o.str]}${o.posto?"":" no"}" data-op="${o.id}"><b>${esc(p.casa)} - ${esc(p.ospite)}</b><span>${o.str} Banca ${esc(o.ban=="altro_casa"?p.casa:o.ban=="altro_ospite"?p.ospite:cosa(o,p))}</span><span>${ora(o.quando)} → ${o.fine?ora(o.fine):"in corso"}${o.gioco!=null?` · <b>${Math.round(o.gioco)}'</b>`:""}</span><span class="ins">${o.posto?quadri(o.ins,5,PI[o.str])+"aperte "+o.ins+"/5":o.perche}</span><span class="e ${col(o.e)}">${soldi(o.e)}<small>${perc(o.r)}</small></span></button>`}).join("")}</div>`}
 function campo(){const pr=l=>l.sort((a,b)=>T(a.inizio)-T(b.inizio)||a.casa.localeCompare(b.casa)),l=pr([...LIVE.keys()].map(i=>PP.get(i)).filter(Boolean)),ap=p=>FONTI.regole.some(o=>o.pid==p.id&&!o.fine),A=l.filter(ap),B=l.filter(p=>!ap(p)),N=pr([...PP.values()].filter(p=>!p.sola&&p.r[0]=="NS"&&gg(p.inizio)==gg(ADESSO)));
 const gru=(t,l)=>l.length?`<div class="sez"><h2>${t}</h2><span class="sec">${l.length}</span></div><div class="par">${l.map(scheda).join("")}</div>`:"";
-$("#main").innerHTML=cima("In campo","campo",0)+(l.length?postiOra()+gru("Simulazione dentro",A)+gru(A.length?"Le altre":"Si gioca",B):`<div class="card vuoto">Nessuna partita in corso</div>`)+gru("Più tardi",N);chiediCampo(l.map(p=>p.id))}
+$("#main").innerHTML=cima("In campo","campo",0)+`<div id="valuta">${daValutare()}</div>`+(l.length?postiOra()+gru("Simulazione dentro",A)+gru(A.length?"Le altre":"Si gioca",B):`<div class="card vuoto">Nessuna partita in corso</div>`)+gru("Più tardi",N);chiediCampo(l.map(p=>p.id))}
 function par(){const tutti=perGiorno([...PP.values()].filter(p=>!p.sola&&nelP(p.inizio)),p=>gg(p.inizio)),g=tutti.slice(0,3+S.piu);
 $("#main").innerHTML=`<div class="cima"><h1>Partite ${q("par")}${az()}</h1>${seg("per",S.per,[["domani","Domani"],...PER])}</div>`+(g.length?g.map(([d,l])=>`<div class="sez"><h2>${d==DOM?"Domani, "+lungo(d):lungo(d)[0].toUpperCase()+lungo(d).slice(1)}</h2><span class="sec">${l.length} ${l.length==1?"partita":"partite"}</span></div><div class="par">${l.sort((a,b)=>T(a.inizio)-T(b.inizio)||a.casa.localeCompare(b.casa)).map(scheda).join("")}</div>`).join("")+altri(tutti.length-g.length):`<div class="card vuoto">${S.per=="domani"?"Le partite di domani compaiono dopo l'analisi":"Nessuna partita"}</div>`);chiediCampo(g.flatMap(x=>x[1]).filter(p=>p.r[0]!="NS").map(p=>p.id))}
-function dett(el,pid,oid){const D=DET.get(pid),base=PP.get(pid);if(!base)return;el.dataset.pid=pid;const p={...base,s:CAMPO.get(pid)||[],st:D?.st,q:D?.q||(()=>[])},s=oid&&trova(oid),sim=(s&&!s.mia?s:null)||FONTI.regole.find(o=>o.pid==pid&&(!s||o.ban==s.ban))||FONTI.vivo.find(o=>o.pid==pid&&(!s||o.ban==s.ban)),ban=(s||sim)?.ban,viva=sim&&FONTI.vivo.find(o=>o.pid==pid&&o.ban==sim.ban),ing=sim?.ing||(viva&&viva.da==sim?.da?viva.ing:null),regola=sim&&FONTI.regole.includes(sim),mia=FONTI.mie.find(o=>o.pid==pid&&o.ban==ban),ops=[sim,mia].filter(Boolean),av=AVV.find(a=>a.partita_id==pid&&a.bancato==ban),R={entro:"Hai risposto: Entro",no:"Hai risposto: No",troppo_tardi:"Troppo tardi"};
+function dett(el,pid,oid){const D=DET.get(pid),base=PP.get(pid);if(!base)return;el.dataset.pid=pid;const p={...base,s:CAMPO.get(pid)||[],st:D?.st,q:D?.q||(()=>[])},s=oid&&trova(oid),sim=(s&&!s.mia?s:null)||FONTI.regole.find(o=>o.pid==pid&&(!s||o.ban==s.ban))||FONTI.vivo.find(o=>o.pid==pid&&(!s||o.ban==s.ban)),ban=(!s&&VAL.find(a=>a.partita_id==pid)?.bancato)||(s||sim)?.ban,viva=sim&&FONTI.vivo.find(o=>o.pid==pid&&o.ban==sim.ban),ing=sim?.ing||(viva&&viva.da==sim?.da?viva.ing:null),regola=sim&&FONTI.regole.includes(sim),mia=FONTI.mie.find(o=>o.pid==pid&&o.ban==ban),VA=s?[]:VAL.filter(a=>a.partita_id==pid),ops=[sim,mia].filter(Boolean),av=AVV.find(a=>a.partita_id==pid&&a.bancato==ban),R={entro:"Hai risposto: Entro",no:"Hai risposto: No",troppo_tardi:"Troppo tardi"};
 const box=(o,t,c,v)=>`<div><div class="chi" style="--t:var(--${c})"><i></i>${t}</div>${o?`<b class="${col(o.e)}">${soldi(o.e)}</b>${o.r!=null?`<div class="pic">${perc(o.r)} su ${eur(o.imp,0,0)}${o.mia||o.posto?"":" · "+o.perche}</div>`:""}<div class="pic">${o.da??"?"}'${o.q?" a "+n(o.q):""} → ${o.a!=null?o.a+"'":o.fine?"fine":"in corso"}${o.qu?" a "+n(o.qu):""}</div>${o.punt?`<div class="pic">puntata ${eur(o.punt)}</div>`:""}`:`<div class="vu">${v}</div>`}</div>`;
 const vir=v=>esc(v??0).replace(".",","),num=v=>parseFloat(v)||0,st=p.st?[["Tiri","Total Shots"],["In porta","Shots on Goal"],["Angoli","Corner Kicks"],["Possesso","Ball Possession"],["Gol attesi","expected_goals"]].filter(k=>p.st[k[1]]?.some(v=>v!=null)).map(([t,k])=>{const[a,b]=p.st[k],m=num(a)+num(b)||1;return`<div class="st"><b>${vir(a)}</b><u><i style="width:${num(a)/m*100}%;background:var(--casa)"></i></u><em>${t}</em><u><i style="width:${num(b)/m*100}%;background:var(--osp)"></i></u><b>${vir(b)}</b></div>`}).join(""):"";
 el.innerHTML=`<div class="tab"><div class="pic" style="margin-bottom:8px">${esc(p.campionato)} · ${corto(gg(p.inizio))} ${ora(p.inizio)}</div><div class="pu"><span>${esc(p.casa)}</span><b>${ris(p)}</b><span>${esc(p.ospite)}</span></div>${LIVE.has(pid)?`<div class="pic ko" style="margin-top:6px">${p.r[0]=="HT"?"intervallo":(LIVE.get(pid).minuto??"")+"'"}</div>`:""}</div>
-${ops.length?`<div style="text-align:center;font-weight:600;margin-bottom:12px">${pil((s||sim).str)} banca ${esc(cosa(s||sim,p))}</div><div class="conf">${box(sim,"Simulazione","sim","non entrata")}${box(mia,"Tu","io",av?R[av.risposta]||"Nessuna risposta":"Non entrato")}</div>`:""}
+${VA.length?`<div id="vad">${VA.map(a=>val(a,1)).join("")}</div>`:ops.length?`<div style="text-align:center;font-weight:600;margin-bottom:12px">${pil((s||sim).str)} banca ${esc(cosa(s||sim,p))}</div><div class="conf">${box(sim,"Simulazione","sim","non entrata")}${box(mia,"Tu","io",av?R[av.risposta]||"Nessuna risposta":"Non entrato")}</div>`:""}
 ${p.r[0]=="NS"||senzaCampo?"":`<div class="blo"><div class="tit"><h3>Spinta</h3>${q("spinta")}</div><div class="d1"></div></div>`}${ban?`<div class="blo"><div class="tit"><h3>Quota</h3>${q("quota")}</div><div class="d2"></div></div>`:""}${st?`<div class="blo"><div class="tit"><h3>Statistiche</h3></div>${st}</div>`:""}
 ${prima(p,1)?`<div class="blo"><div class="tit"><h3>Prima della partita</h3>${q("prima")}</div>${prima(p,1)}</div>`:""}
 ${ing?.motivo?`<details class="blo"><summary>Perché è entrata</summary><div style="margin-bottom:8px">${esc(ing.motivo)}</div><ul>${(ing.controlli||[]).map(c=>`<li>${esc(c)}</li>`).join("")}</ul></details>`:""}${sim?.mot?`<div class="blo"><b style="font-weight:600;font-size:15px">Uscita</b><div>${esc(sim.mot[0].toUpperCase()+sim.mot.slice(1))}</div></div>`:""}${regola&&viva?.da!==sim.da?`<div class="blo"><b style="font-weight:600;font-size:15px">Dal vivo</b><div>${viva?`Era entrata al ${viva.da}'`:"Non era entrata"}</div></div>`:""}${viva?.seg?`<div class="blo"><b style="font-weight:600;font-size:15px">Segnalata</b><div>${esc(viva.seg)}</div></div>`:""}
@@ -326,7 +343,7 @@ const vuoto=t=>`<div class="vuoto">${t}</div>`,att=!D&&!p.sola;
 if(!el.querySelector(".d1"));else if(p.s.length)spinta(el.querySelector(".d1"),p,ops);else el.querySelector(".d1").innerHTML=vuoto(att?"Carico…":"Spinta non raccolta");if(ban)if(att)el.querySelector(".d2").innerHTML=vuoto("Carico…");else quota(el.querySelector(".d2"),p,ops,ban);
 if(att||(LIVE.has(pid)&&Date.now()-D?.letto>5e4))caricaPartita(pid).then(ok=>{if(el.isConnected&&el.dataset.pid==pid){if(ok)dett(el,pid,oid);else el.querySelectorAll(".d1 .vuoto,.d2 .vuoto").forEach(x=>x.textContent="Non riesco a leggere i dati. Chiudi e riapri.")}})}
 function foglio(pid,oid){const f=$("#foglio");f.innerHTML=`<div class="ch"><h2 tabindex="-1" autofocus>Partita</h2><button class="x" data-x aria-label="Chiudi">×</button></div><div id="fd"></div>`;f.open||f.showModal();f.scrollTop=0;dett($("#fd"),pid,oid)}
-function disegna(){document.querySelector("nav").innerHTML=`<div class="nome">Trading calcio</div>`+VISTE.map(([k,t])=>`<button data-vai="${k}" ${S.vista==k?'aria-current="page"':""}><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg><span>${t}</span>${k=="campo"&&LIVE.size?`<span class="vivo">${LIVE.size}</span>`:""}</button>`).join("")+`<div class="fondo"><span id="letto"></span><button data-az="agg">${ICA.agg}Aggiorna</button><button data-az="esci">${ICA.esci}Esci</button></div>`;if(!DATI){$("#main").innerHTML=`<div style="min-height:60vh;display:grid;place-content:center;justify-items:center;gap:16px;text-align:center"><p style="margin:0">Nessun dato da mostrare finché non torna la connessione.</p><button data-az="agg" style="background:var(--banda);color:#fff;border-radius:10px;padding:12px 22px;font-weight:600">Aggiorna</button></div>`;return segna()}tip();({pan,campo,ope,par,blo})[S.vista]();segna()}
+function disegna(){document.querySelector("nav").innerHTML=`<div class="nome">Trading calcio</div>`+VISTE.map(([k,t])=>`<button data-vai="${k}" ${S.vista==k?'aria-current="page"':""}><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg><span>${t}</span>${k=="campo"?`<span id="segno">${segno()}</span>`:""}</button>`).join("")+`<div class="fondo"><span id="letto"></span><button data-az="agg">${ICA.agg}Aggiorna</button><button data-az="esci">${ICA.esci}Esci</button></div>`;if(!DATI){$("#main").innerHTML=`<div style="min-height:60vh;display:grid;place-content:center;justify-items:center;gap:16px;text-align:center"><p style="margin:0">Nessun dato da mostrare finché non torna la connessione.</p><button data-az="agg" style="background:var(--banda);color:#fff;border-radius:10px;padding:12px 22px;font-weight:600">Aggiorna</button></div>`;return segna()}tip();({pan,campo,ope,par,blo})[S.vista]();segna()}
 function segna(){const e=$("#letto");if(e)e.textContent=LETTO?"Dati delle "+ora(LETTO):"";$("#errore").hidden=!ERRORE;$("#errore").textContent=ERRORE}
 const largo=()=>matchMedia("(min-width:1181px)").matches;
 document.addEventListener("click",e=>{const b=e.target.closest("[data-q],[data-vai],[data-set],[data-chip],[data-op],[data-pa],[data-gio],[data-x],[data-az],[data-piu]");if(e.target.tagName=="DIALOG")return e.target.close();if(!b)return;const d=b.dataset;
@@ -378,7 +395,7 @@ async function leggiTutte(tabella, domanda) {
 const OPERAZIONE = "id,partita_id,tipo,operazione,bancato,minuto_ingresso,quota_ingresso,responsabilita,minuto_uscita,quota_uscita,motivo_uscita,profitto,created_at,chiusa_at,minuti_gioco";
 let conPrepartita = true;   // la colonna «prepartita» arriva più avanti: finché non c'è si legge senza
 async function leggiPartite() {
-  const campi = "id,campionato,inizio,casa_id,casa,ospite_id,ospite,quote_1x2,lato_favorita,gol_attesi_casa,gol_attesi_ospite";
+  const campi = "id,fixture_id,campionato,inizio,casa_id,casa,ospite_id,ospite,quote_1x2,lato_favorita,gol_attesi_casa,gol_attesi_ospite";
   const chiedi = extra => leggiTutte("trading_partite", "select=" + campi + extra + "&order=inizio.desc,id");
   if (!conPrepartita) return chiedi("");
   try { return await chiedi(",prepartita"); }
@@ -386,7 +403,7 @@ async function leggiPartite() {
 }
 async function caricaTutto() {
   const recenti = new Date(Date.now() - 10 * 60e3).toISOString();
-  const [partite, risultati, operazioni, regole, vere, avvisi, letture] = await Promise.all([
+  const [partite, risultati, operazioni, regole, vere, avvisi, letture, valuta] = await Promise.all([
     leggiPartite(),
     leggiTutte("trading_risultati", "select=partita_id,stato,gol_casa,gol_ospite,gol&order=partita_id"),
     leggiTutte("trading_operazioni", "select=" + OPERAZIONE + ",ingresso,tolta,segnalazione&tipo=eq.simulata&order=created_at.desc,id"),
@@ -394,8 +411,17 @@ async function caricaTutto() {
     leggiTutte("trading_operazioni_vere", "select=*&order=created_at.desc,id"),
     leggiTutte("trading_avvisi", "select=partita_id,strategia,bancato,inviato_at,minuto,risposta&tipo=eq.da_guardare&order=inviato_at.desc,id"),
     // le partite in corso: l'ultima lettura di ognuna negli ultimi dieci minuti
-    leggiTutte("trading_quote", "select=partita_id,stato,minuto,gol_casa,gol_ospite,eventi&rilevata_at=gte." + encodeURIComponent(recenti) + "&order=rilevata_at.desc,id")]);
-  return {partite, risultati, operazioni, regole, vere, avvisi, letture};
+    leggiTutte("trading_quote", "select=partita_id,stato,minuto,gol_casa,gol_ospite,eventi&rilevata_at=gte." + encodeURIComponent(recenti) + "&order=rilevata_at.desc,id"),
+    leggiValuta()]);
+  return {partite, risultati, operazioni, regole, vere, avvisi, letture, valuta};
+}
+// gli avvisi degli ultimi dieci minuti e le ultime letture delle loro partite: poche righe, si rileggono ogni 15 secondi
+async function leggiValuta() {
+  const da = m => encodeURIComponent(new Date(Date.now() - m * 60e3).toISOString());
+  const avvisi = await leggi("trading_avvisi", "select=partita_id,strategia,bancato,inviato_at,minuto,gol_casa,gol_ospite,risposta,nota,quota:dati->quota,cassa:dati->cassa,breve:dati->>breve&tipo=eq.da_guardare&partita_id=not.is.null&inviato_at=gte." + da(DURATA) + "&order=inviato_at.desc,id");
+  const ids = [...new Set(avvisi.map(a => a.partita_id))];
+  const letture = ids.length ? await leggi("trading_quote", "select=partita_id,stato,minuto,gol_casa,gol_ospite,mercato_stato,quote&partita_id=in.(" + ids.join(",") + ")&rilevata_at=gte." + da(5) + "&order=rilevata_at.desc,id") : [];
+  return {avvisi, letture};
 }
 
 // --- la spinta minuto per minuto: si chiede solo per le partite che si stanno guardando
@@ -455,14 +481,41 @@ async function aggiorna(aMano) {
     mostra("pagina");
     // se non è cambiato niente non si ridisegna: chi legge o scorre non viene disturbato. A mezzanotte cambia il giorno.
     if (testo !== impronta || gg(ADESSO) !== gg(Date.now())) { impronta = testo; DATI = nuovi; prepara(nuovi); prima ? ridisegna() : disegna(); }
-    else segna();
+    else { segna(); scegliAvvisi(DATI.valuta); ridisegnaAvvisi(); }
+    apriRichiesta();
   } catch (e) {
     if (e.codice === 401 && !await entrato()) return mostra("accesso");
     mostra("pagina");
     ERRORE = e.codice === 401 ? "Accesso scaduto: tocca Aggiorna per riprovare." : "Non riesco a leggere i dati" + (DATI ? ": vedi quelli delle " + ora(LETTO) + "." : ". Controlla la connessione e tocca Aggiorna.");
-    if (!DATI) { prepara({partite: [], risultati: [], operazioni: [], regole: [], vere: [], avvisi: [], letture: []}); disegna(); }
+    if (!DATI) { prepara({partite: [], risultati: [], operazioni: [], regole: [], vere: [], avvisi: [], letture: [], valuta: null}); disegna(); }
     segna();
   }
+}
+// riscrive solo i riquadri degli avvisi: chi legge o scorre il resto non viene disturbato
+function ridisegnaAvvisi() {
+  const v = $("#valuta"), d = $("#vad"), s = $("#segno");
+  if (v) v.innerHTML = daValutare();
+  if (s) s.innerHTML = segno();
+  if (d) d.innerHTML = VAL.filter(a => a.partita_id === d.closest("[data-pid]").dataset.pid).map(a => val(a, 1)).join("")
+    || `<div class="card vuoto">L'avviso non vale più</div>`;
+}
+async function aggiornaAvvisi() {
+  if (!DATI || document.hidden || !(VAL.length || $("#vad"))) return;
+  try { DATI.valuta = await leggiValuta(); } catch (e) { /* ci riprova tra poco; intanto i minuti passano lo stesso */ }
+  scegliAvvisi(DATI.valuta); ridisegnaAvvisi();
+}
+// «Apri» su Telegram: l'indirizzo finisce con #partita=numero
+let DA_APRIRE = null;
+function daIndirizzo() {
+  const m = /^#partita=(\d+)$/.exec(location.hash);
+  if (!m) return;
+  DA_APRIRE = m[1]; history.replaceState(null, "", location.pathname);
+}
+function apriRichiesta() {
+  const p = DA_APRIRE && DATI && [...PP.values()].find(p => String(p.fix) === DA_APRIRE);
+  if (!p) return;
+  DA_APRIRE = null; document.querySelectorAll("dialog[open]").forEach(d => d.close());
+  S.vista = "campo"; disegna(); scrollTo(0, 0); foglio(p.id);
 }
 function esci() {
   if (sessione) fetch(INDIRIZZO + "/auth/v1/logout", {method: "POST", headers: {apikey: CHIAVE_PUBBLICA, Authorization: "Bearer " + sessione.accesso}}).catch(() => {});
@@ -483,6 +536,9 @@ async function avvia() {
   });
   const daSolo = () => { if (DATI && !document.hidden && !document.querySelector("dialog[open]") && Date.now() - LETTO > 5e4) aggiorna(); };
   setInterval(daSolo, 60e3);
+  setInterval(aggiornaAvvisi, 15e3);
+  window.addEventListener("hashchange", () => { daIndirizzo(); if (DA_APRIRE) aggiorna(); });
+  daIndirizzo();
   document.addEventListener("visibilitychange", daSolo);
   if (await entrato()) await aggiorna(); else mostra("accesso");
 }
